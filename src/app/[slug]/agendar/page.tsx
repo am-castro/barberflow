@@ -12,6 +12,7 @@ import {
 import { AppShell, type TenantPublicInfo } from "@/components/AppShell";
 import { BarbershopInfoSection } from "@/components/BarbershopInfoSection";
 import { SiteFooter } from "@/components/SiteFooter";
+import { ThemeToggle } from "@/components/ThemeToggle";
 
 function TenantBookingContent() {
   const params = useParams<{ slug: string }>();
@@ -71,7 +72,7 @@ function TenantBookingContent() {
             href="/"
             className="inline-block rounded-xl bg-orange-500 px-5 py-2.5 text-xs font-extrabold uppercase text-zinc-950"
           >
-            Ir para BarberFlow
+            Ir para Navalho
           </Link>
         </div>
       </div>
@@ -94,6 +95,7 @@ function TenantBookingContent() {
             <span className="font-display text-sm uppercase tracking-wider text-white">
               Agendamento
             </span>
+            <ThemeToggle className="w-8 h-8" />
           </div>
         </div>
       </header>

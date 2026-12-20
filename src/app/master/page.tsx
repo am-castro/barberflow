@@ -29,6 +29,7 @@ import {
   X,
 } from "lucide-react";
 import { SAAS_INFO, SAAS_PLANS } from "@/config/barbershop";
+import { ThemeToggle } from "@/components/ThemeToggle";
 import { createGoogleProvider, getClientAuth } from "@/lib/firebase-client";
 import { formatPhoneInput } from "@/lib/phone";
 import type { TenantPlan, TenantRecord } from "@/lib/tenants-store";
@@ -511,7 +512,7 @@ export default function MasterAdminPage() {
             >
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
-                src="/logo-barberflow.jpg"
+                src="/logo-navalho.jpg"
                 alt={SAAS_INFO.name}
                 className="w-full h-full object-cover"
               />
@@ -527,6 +528,7 @@ export default function MasterAdminPage() {
           </div>
 
           <div className="flex items-center gap-2">
+            <ThemeToggle />
             <button
               type="button"
               onClick={openCreateModal}

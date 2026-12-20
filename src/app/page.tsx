@@ -4,74 +4,94 @@ import {
   BarChart3,
   CalendarCheck,
   Check,
-  CloudUpload,
-  CreditCard,
+  Clock,
   Crown,
   ExternalLink,
+  Flame,
   MessageCircle,
   Scissors,
   ShieldCheck,
-  Smartphone,
   Sparkles,
+  TrendingUp,
   Users,
 } from "lucide-react";
-import { DEVELOPER_INFO, SAAS_INFO, SAAS_PLANS } from "@/config/barbershop";
+import { SAAS_INFO, SAAS_PLANS } from "@/config/barbershop";
 import { SiteFooter } from "@/components/SiteFooter";
+import { ThemeToggle } from "@/components/ThemeToggle";
 
-const FEATURES = [
+const PAIN_POINTS = [
   {
-    icon: CalendarCheck,
-    title: "Agenda Inteligente + WhatsApp",
-    description:
-      "Seus clientes escolhem serviço, barbeiro e horário sem precisar de login. A mensagem já chega padronizada no WhatsApp e o painel faz o parse automático com 1 clique.",
+    before: "Para o corte no meio para responder \"tem horário hoje?\"",
+    after: "O cliente vê seus horários livres na hora e agenda sozinho em 20 segundos.",
   },
   {
-    icon: BarChart3,
-    title: "Financeiro Bruto, Líquido e Taxas",
+    before: "Fim do mês e você não sabe quanto realmente sobrou no bolso.",
+    after: "Caixa em tempo real já descontando as taxas de Pix, débito e crédito.",
+  },
+  {
+    before: "Cliente bom corta 2 vezes, some e você nem percebe.",
+    after: "O Navalho avisa quem sumiu há meses e já monta a mensagem para trazer ele de volta.",
+  },
+  {
+    before: "Caderno rasurado, horário duplicado e cliente esperando fora de hora.",
+    after: "Agenda organizada no seu celular com bloqueio automático de horários ocupados.",
+  },
+];
+
+const BENEFITS = [
+  {
+    icon: CalendarCheck,
+    title: "Agenda Cheia Sem Interromper Seu Corte",
     description:
-      "Cadastre métodos de pagamento (Pix, Débito, Crédito, Dinheiro) com taxas precisas (ex: 0,37%) e acompanhe no dashboard o lucro bruto, taxas descontadas e líquido real.",
+      "Coloque o link da sua barbearia na bio do Instagram e no WhatsApp. Seu cliente escolhe o serviço, o barbeiro e o horário — sem baixar aplicativo e sem criar senha.",
+  },
+  {
+    icon: TrendingUp,
+    title: "Dinheiro Limpo no Bolso, Sem Surpresas",
+    description:
+      "Saiba exatamente quanto faturou no dia, na semana ou no mês, quanto pagou em taxas da maquininha e qual foi o seu lucro real. Chega de trabalhar no escuro.",
   },
   {
     icon: Crown,
-    title: "Ranking de Clientes Fiéis + Inativos",
+    title: "Clientes Fiéis Voltando Todo Mês",
     description:
-      "Descubra quem mais cortou na semana, mês ou ano (somente cortes pagos) e receba avisos visuais de clientes que não voltam há X meses com mensagem pronta no WhatsApp.",
+      "Descubra na hora quem são os clientes que mais cortam com você para criar mimos e fidelizar — e resgate com 1 clique quem não aparece há tempos.",
+  },
+  {
+    icon: Clock,
+    title: "Do Seu Jeito: Direto ou Pelo WhatsApp",
+    description:
+      "Prefere aprovar cada pedido com 1 toque ou receber tudo organizado no WhatsApp? Você escolhe o estilo que combina melhor com a rotina da sua barbearia.",
   },
   {
     icon: Scissors,
-    title: "Multi-serviços e Horários Livres",
+    title: "Sua Marca, Suas Fotos, Sua Vitrine 24h",
     description:
-      "Combine vários serviços no mesmo atendimento somando valores, estenda duração personalizada e copie a lista de horários livres do dia pronta para enviar no WhatsApp.",
+      "Apresente seus cortes, degradês, barbas e preços em uma página linda com a sua logo — aberta 24 horas por dia, pronta para transformar seguidores em clientes.",
   },
   {
-    icon: CloudUpload,
-    title: "Backup JSON, Google Drive e Diário",
+    icon: Users,
+    title: "Equipe Alinhada e Horários Sob Controle",
     description:
-      "Exporte e restaure todo o histórico, clientes e configurações em JSON, salve direto no seu Google Drive e conte com snapshots automáticos diários na nuvem.",
-  },
-  {
-    icon: ShieldCheck,
-    title: "Isolamento Total + PWA iOS/Android",
-    description:
-      "Cada barbearia tem sua própria URL (/sua-barbearia), banco isolado, login Google autorizado e painel instalável como app no iPhone (Safari) e Android.",
+      "Libere o acesso para seus barbeiros acompanharem a própria agenda, combine vários serviços no mesmo atendimento e copie os horários livres do dia em 1 toque.",
   },
 ];
 
 const STEPS = [
   {
     num: "01",
-    title: "Criamos o espaço da sua barbearia",
-    desc: "Você recebe sua URL exclusiva (/sua-barbearia), página de agendamento e painel administrativo isolado.",
+    title: "Sua vitrine pronta em minutos",
+    desc: "Colocamos sua logo, seus serviços, seus preços, sua equipe e o endereço da sua barbearia no ar com um link exclusivo e fácil de lembrar.",
   },
   {
     num: "02",
-    title: "Personalize serviços, equipe e horários",
-    desc: "Adicione logo, fotos na galeria, serviços, barbeiros, taxas de cartão e mensagens automáticas com macros.",
+    title: "Coloque o link na bio e no WhatsApp",
+    desc: "Seus clientes clicam, escolhem o corte e reservam o horário na hora — mesmo de madrugada, enquanto você descansa.",
   },
   {
     num: "03",
-    title: "Coloque o link na bio e gerencie no celular",
-    desc: "Clientes agendam pelo link sem burocracia e você controla agenda, pagamentos e fidelidade em tempo real.",
+    title: "Cadeira cheia e caixa sob controle",
+    desc: "Você acompanha tudo pelo celular, sabe quais dias mais bombam, quanto lucrou de verdade e mantém seus clientes sempre voltando.",
   },
 ];
 
@@ -82,10 +102,10 @@ export default function SaaSLandingPage() {
       <header className="sticky top-0 z-40 border-b border-zinc-800/80 bg-zinc-950/85 backdrop-blur-md">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
           <Link href="/#inicio" className="flex items-center gap-2.5 group">
-            <div className="w-10 h-10 rounded-xl overflow-hidden border border-orange-500/40 bg-black flex items-center justify-center shadow-lg shadow-orange-950/50">
+            <div className="w-10 h-10 rounded-xl overflow-hidden border border-orange-500/40 bg-black flex items-center justify-center shadow-lg shadow-orange-950/40">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
-                src="/logo-barberflow.jpg"
+                src="/logo-navalho.jpg"
                 alt={SAAS_INFO.name}
                 className="w-full h-full object-cover"
               />
@@ -95,42 +115,43 @@ export default function SaaSLandingPage() {
                 {SAAS_INFO.name}
               </span>
               <span className="text-[10px] uppercase tracking-widest text-orange-400 font-semibold">
-                Gestão para Barbearias
+                Para Barbearias que Crescem
               </span>
             </div>
           </Link>
 
           <nav className="hidden md:flex items-center gap-6 text-xs font-semibold uppercase tracking-wider text-zinc-400">
-            <a href="#recursos" className="hover:text-white transition">
-              Recursos
+            <a href="#beneficios" className="hover:text-white transition">
+              Por que o Navalho
             </a>
             <a href="#como-funciona" className="hover:text-white transition">
               Como Funciona
             </a>
             <a href="#planos" className="hover:text-white transition">
-              Planos e Valores
+              Planos
             </a>
             <Link
               href="/barbearia-prime"
               className="text-orange-400 hover:text-orange-300 transition"
             >
-              Demo ao Vivo
+              Ver Barbearia Modelo
             </Link>
           </nav>
 
           <div className="flex items-center gap-2">
+            <ThemeToggle />
             <Link
               href="/master"
               className="hidden sm:inline-flex items-center gap-1.5 rounded-xl border border-zinc-800 bg-zinc-900/90 px-3 py-2 text-xs font-semibold text-zinc-300 hover:border-orange-500/50 hover:text-white transition"
             >
               <ShieldCheck className="w-3.5 h-3.5 text-orange-400" />
-              Master
+              Entrar
             </Link>
             <Link
               href="/barbearia-prime"
-              className="inline-flex items-center gap-1.5 rounded-xl bg-orange-500 px-3.5 py-2 text-xs font-extrabold uppercase tracking-wider text-zinc-950 hover:bg-orange-400 transition shadow-lg shadow-orange-950/40"
+              className="inline-flex items-center gap-1.5 rounded-xl bg-orange-500 px-3.5 py-2 text-xs font-extrabold uppercase tracking-wider text-zinc-950 hover:bg-orange-400 transition shadow-lg shadow-orange-950/30"
             >
-              Testar Demo
+              Testar Agora
               <ArrowRight className="w-3.5 h-3.5" />
             </Link>
           </div>
@@ -144,60 +165,59 @@ export default function SaaSLandingPage() {
           <div className="max-w-6xl mx-auto px-4 sm:px-6 py-16 sm:py-24 relative">
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
               <div className="lg:col-span-7 space-y-6 text-center lg:text-left">
-                <div className="inline-flex items-center gap-2 rounded-full border border-orange-500/30 bg-orange-500/10 px-3.5 py-1.5 text-xs font-semibold text-orange-300">
-                  <Sparkles className="w-3.5 h-3.5" />
-                  Plataforma Multi-Barbearias • 100% na Nuvem
+                <div className="inline-flex items-center gap-2 rounded-full border border-orange-500/35 bg-orange-500/10 px-3.5 py-1.5 text-xs font-semibold text-orange-300">
+                  <Flame className="w-3.5 h-3.5" />
+                  Chega de perder cliente no WhatsApp enquanto corta cabelo
                 </div>
 
-                <h1 className="font-display text-4xl sm:text-5xl lg:text-6xl uppercase tracking-wide text-white leading-[1.05]">
-                  Controle total da sua{" "}
-                  <span className="text-orange-400">barbearia</span> no celular
+                <h1 className="font-display text-4xl sm:text-5xl lg:text-6xl uppercase tracking-wide text-white leading-[1.04]">
+                  Sua barbearia com{" "}
+                  <span className="text-orange-400">agenda lotada</span> e caixa no
+                  controle
                 </h1>
 
                 <p className="text-base sm:text-lg text-zinc-300 leading-relaxed max-w-2xl mx-auto lg:mx-0">
-                  Site exclusivo com sua marca, agendamento online integrado ao WhatsApp,
-                  dashboard financeiro com cálculo de taxas, ranking de clientes fiéis e
-                  backup automático — tudo pronto em minutos.
+                  O <strong className="text-white">{SAAS_INFO.name}</strong> transforma seu celular em uma recepção 24 horas: seu cliente marca o corte em segundos, você vê seu lucro real já descontando taxas e traz de volta automaticamente quem sumiu da cadeira.
                 </p>
 
                 <div className="flex flex-col sm:flex-row items-center justify-center lg:justify-start gap-3 pt-2">
                   <Link
                     href="/barbearia-prime"
-                    className="w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-2xl bg-orange-500 px-6 py-3.5 text-sm font-extrabold uppercase tracking-wider text-zinc-950 hover:bg-orange-400 transition shadow-xl shadow-orange-950/40"
+                    className="w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-2xl bg-orange-500 px-6 py-3.5 text-sm font-extrabold uppercase tracking-wider text-zinc-950 hover:bg-orange-400 transition shadow-xl shadow-orange-950/35"
                   >
-                    Ver Barbearia Modelo ao Vivo
+                    Ver na Prática (Barbearia Modelo)
                     <ArrowRight className="w-4 h-4" />
                   </Link>
                   <a
                     href="#planos"
                     className="w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-2xl border border-zinc-700 bg-zinc-900/90 px-6 py-3.5 text-sm font-bold text-zinc-100 hover:border-orange-500/60 hover:text-orange-300 transition"
                   >
-                    Ver Planos e Valores
+                    Conhecer Planos
                   </a>
                 </div>
 
                 <div className="flex flex-wrap items-center justify-center lg:justify-start gap-x-6 gap-y-2 pt-3 text-xs text-zinc-400">
                   <span className="inline-flex items-center gap-1.5">
                     <Check className="w-4 h-4 text-emerald-400" />
-                    Sem taxa por agendamento
+                    Zero comissão por corte
                   </span>
                   <span className="inline-flex items-center gap-1.5">
                     <Check className="w-4 h-4 text-emerald-400" />
-                    Funciona no iPhone e Android
+                    Pronto para usar hoje mesmo
                   </span>
                   <span className="inline-flex items-center gap-1.5">
                     <Check className="w-4 h-4 text-emerald-400" />
-                    Dados 100% isolados por loja
+                    Funciona em qualquer celular
                   </span>
                 </div>
               </div>
 
-              {/* Card interativo de demonstração de URLs */}
+              {/* Card interativo da barbearia modelo */}
               <div className="lg:col-span-5">
-                <div className="rounded-3xl border border-zinc-800 bg-zinc-950/90 p-6 shadow-2xl shadow-black/60 space-y-5">
+                <div className="rounded-3xl border border-zinc-800 bg-zinc-950/90 p-6 shadow-2xl shadow-black/50 space-y-5">
                   <div className="flex items-center justify-between border-b border-zinc-800 pb-4">
-                    <div className="flex items-center gap-2.5">
-                      <div className="w-11 h-11 rounded-xl overflow-hidden border border-orange-500/40 bg-black shrink-0">
+                    <div className="flex items-center gap-3">
+                      <div className="w-12 h-12 rounded-xl overflow-hidden border border-orange-500/40 bg-black shrink-0">
                         {/* eslint-disable-next-line @next/next/no-img-element */}
                         <img
                           src="/logo-prime-club.jpg"
@@ -210,14 +230,18 @@ export default function SaaSLandingPage() {
                           Barbearia Prime Club
                         </p>
                         <p className="text-[11px] text-emerald-400 font-medium">
-                          ● Demo interativa com dados reais
+                          ● Aberta para você testar agora
                         </p>
                       </div>
                     </div>
                     <span className="text-[10px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-full bg-orange-500/15 text-orange-300 border border-orange-500/30">
-                      Online
+                      Ao Vivo
                     </span>
                   </div>
+
+                  <p className="text-xs text-zinc-400 leading-relaxed">
+                    Clique e veja exatamente como seus clientes vão enxergar a sua barbearia e como fica fácil controlar sua agenda:
+                  </p>
 
                   <div className="space-y-2.5">
                     <Link
@@ -226,10 +250,10 @@ export default function SaaSLandingPage() {
                     >
                       <div className="min-w-0">
                         <p className="text-xs font-bold text-white group-hover:text-orange-300 transition">
-                          Landing Page da Barbearia
+                          1. Vitrine da Barbearia
                         </p>
-                        <p className="text-[11px] text-zinc-400 font-mono truncate">
-                          /barbearia-prime
+                        <p className="text-[11px] text-zinc-400 truncate">
+                          Logo, serviços, fotos dos cortes e horários
                         </p>
                       </div>
                       <ExternalLink className="w-4 h-4 text-zinc-500 group-hover:text-orange-400 shrink-0" />
@@ -241,10 +265,10 @@ export default function SaaSLandingPage() {
                     >
                       <div className="min-w-0">
                         <p className="text-xs font-bold text-white group-hover:text-orange-300 transition">
-                          Agendamento + Meus Horários
+                          2. Agendamento em 20 Segundos
                         </p>
-                        <p className="text-[11px] text-zinc-400 font-mono truncate">
-                          /barbearia-prime/agendar
+                        <p className="text-[11px] text-zinc-400 truncate">
+                          Sem login, sem senha, direto pelo telefone
                         </p>
                       </div>
                       <ExternalLink className="w-4 h-4 text-zinc-500 group-hover:text-orange-400 shrink-0" />
@@ -256,10 +280,10 @@ export default function SaaSLandingPage() {
                     >
                       <div className="min-w-0">
                         <p className="text-xs font-bold text-white group-hover:text-orange-300 transition">
-                          Painel Administrativo (PWA)
+                          3. Painel do Dono e Equipe
                         </p>
-                        <p className="text-[11px] text-zinc-400 font-mono truncate">
-                          /barbearia-prime/admin
+                        <p className="text-[11px] text-zinc-400 truncate">
+                          Faturamento, taxas, ranking de clientes e agenda
                         </p>
                       </div>
                       <ExternalLink className="w-4 h-4 text-zinc-500 group-hover:text-orange-400 shrink-0" />
@@ -268,16 +292,16 @@ export default function SaaSLandingPage() {
 
                   <div className="grid grid-cols-3 gap-2 pt-1 text-center">
                     <div className="rounded-xl bg-zinc-900/80 border border-zinc-800/80 p-2.5">
-                      <p className="text-base font-extrabold text-orange-400">40+</p>
-                      <p className="text-[10px] text-zinc-400">Atendimentos</p>
+                      <p className="text-base font-extrabold text-orange-400">24h</p>
+                      <p className="text-[10px] text-zinc-400">Agendando</p>
                     </div>
                     <div className="rounded-xl bg-zinc-900/80 border border-zinc-800/80 p-2.5">
-                      <p className="text-base font-extrabold text-emerald-400">16</p>
-                      <p className="text-[10px] text-zinc-400">Clientes</p>
+                      <p className="text-base font-extrabold text-emerald-400">0%</p>
+                      <p className="text-[10px] text-zinc-400">Comissão</p>
                     </div>
                     <div className="rounded-xl bg-zinc-900/80 border border-zinc-800/80 p-2.5">
-                      <p className="text-base font-extrabold text-white">6</p>
-                      <p className="text-[10px] text-zinc-400">Serviços</p>
+                      <p className="text-base font-extrabold text-white">20s</p>
+                      <p className="text-[10px] text-zinc-400">Para marcar</p>
                     </div>
                   </div>
                 </div>
@@ -286,27 +310,56 @@ export default function SaaSLandingPage() {
           </div>
         </section>
 
-        {/* Recursos */}
-        <section id="recursos" className="scroll-mt-20 max-w-6xl mx-auto px-4 sm:px-6 py-16 sm:py-20 space-y-10">
+        {/* Antes e Depois */}
+        <section className="max-w-6xl mx-auto px-4 sm:px-6 pt-16 space-y-8">
           <div className="text-center space-y-2 max-w-2xl mx-auto">
             <p className="text-xs font-bold uppercase tracking-[0.2em] text-orange-400">
-              Tudo que uma barbearia moderna precisa
+              A diferença no seu dia a dia
             </p>
             <h2 className="font-display text-3xl sm:text-4xl uppercase tracking-wide text-white">
-              Recursos feitos para o dia a dia na cadeira
+              Deixe a correria para trás e foque na tesoura
+            </h2>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {PAIN_POINTS.map((item) => (
+              <div
+                key={item.before}
+                className="rounded-2xl border border-zinc-800/90 bg-zinc-950/80 p-5 space-y-3"
+              >
+                <p className="text-xs text-zinc-500 line-through decoration-red-500/60">
+                  {item.before}
+                </p>
+                <p className="text-sm font-semibold text-white flex items-start gap-2">
+                  <Check className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
+                  <span>{item.after}</span>
+                </p>
+              </div>
+            ))}
+          </div>
+        </section>
+
+        {/* Benefícios */}
+        <section id="beneficios" className="scroll-mt-20 max-w-6xl mx-auto px-4 sm:px-6 py-16 sm:py-20 space-y-10">
+          <div className="text-center space-y-2 max-w-2xl mx-auto">
+            <p className="text-xs font-bold uppercase tracking-[0.2em] text-orange-400">
+              Feito para quem vive de barbearia
+            </p>
+            <h2 className="font-display text-3xl sm:text-4xl uppercase tracking-wide text-white">
+              Tudo que faz sua barbearia faturar mais
             </h2>
             <p className="text-sm text-zinc-400">
-              Pensado junto com barbeiros reais para eliminar papel, evitar furos na agenda e aumentar o faturamento.
+              Mais organização, mais clientes voltando e zero dor de cabeça no fechamento do caixa.
             </p>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-            {FEATURES.map((feat) => {
+            {BENEFITS.map((feat) => {
               const Icon = feat.icon;
               return (
                 <div
                   key={feat.title}
-                  className="rounded-2xl border border-zinc-800/90 bg-zinc-950/80 p-6 space-y-3 hover:border-orange-500/45 transition shadow-lg shadow-black/30"
+                  className="rounded-2xl border border-zinc-800/90 bg-zinc-950/80 p-6 space-y-3 hover:border-orange-500/45 transition shadow-lg shadow-black/20"
                 >
                   <div className="w-11 h-11 rounded-xl bg-orange-500/10 border border-orange-500/25 text-orange-400 flex items-center justify-center">
                     <Icon className="w-5 h-5" />
@@ -328,10 +381,10 @@ export default function SaaSLandingPage() {
           <div className="max-w-6xl mx-auto px-4 sm:px-6 py-16 space-y-10">
             <div className="text-center space-y-2 max-w-xl mx-auto">
               <p className="text-xs font-bold uppercase tracking-[0.2em] text-orange-400">
-                Simples e rápido
+                Sem complicação
               </p>
               <h2 className="font-display text-3xl sm:text-4xl uppercase tracking-wide text-white">
-                Como funciona na prática
+                Em 3 passos sua barbearia já está no ar
               </h2>
             </div>
 
@@ -356,13 +409,13 @@ export default function SaaSLandingPage() {
         <section id="planos" className="scroll-mt-20 max-w-6xl mx-auto px-4 sm:px-6 py-16 sm:py-20 space-y-10">
           <div className="text-center space-y-2 max-w-2xl mx-auto">
             <p className="text-xs font-bold uppercase tracking-[0.2em] text-orange-400">
-              Investimento transparente
+              Custa menos que 2 cortes no mês
             </p>
             <h2 className="font-display text-3xl sm:text-4xl uppercase tracking-wide text-white">
-              Planos para cada fase da sua barbearia
+              Escolha o plano ideal para a sua barbearia
             </h2>
             <p className="text-sm text-zinc-400">
-              Mensalidade fixa, sem comissão por corte e sem fidelidade. Comece hoje mesmo.
+              Valor fixo por mês, sem taxa escondida, sem comissão por atendimento e sem contrato de fidelidade.
             </p>
           </div>
 
@@ -372,7 +425,7 @@ export default function SaaSLandingPage() {
                 key={plan.id}
                 className={`rounded-3xl p-6 sm:p-7 flex flex-col justify-between gap-6 border transition ${
                   plan.highlight
-                    ? "border-orange-500 bg-gradient-to-b from-orange-500/12 via-zinc-950 to-zinc-950 shadow-2xl shadow-orange-950/30"
+                    ? "border-orange-500 bg-gradient-to-b from-orange-500/12 via-zinc-950 to-zinc-950 shadow-2xl shadow-orange-950/25"
                     : "border-zinc-800 bg-zinc-950/80 hover:border-zinc-700"
                 }`}
               >
@@ -410,7 +463,9 @@ export default function SaaSLandingPage() {
 
                 <div className="space-y-2.5 pt-2">
                   <a
-                    href={DEVELOPER_INFO.linkedinUrl}
+                    href={`https://wa.me/55${SAAS_INFO.contactWhatsapp}?text=${encodeURIComponent(
+                      `Olá! Quero ativar o plano ${plan.name} do ${SAAS_INFO.name} na minha barbearia!`
+                    )}`}
                     target="_blank"
                     rel="noopener noreferrer"
                     className={`w-full inline-flex items-center justify-center gap-2 rounded-2xl px-5 py-3 text-xs font-extrabold uppercase tracking-wider transition ${
@@ -420,13 +475,13 @@ export default function SaaSLandingPage() {
                     }`}
                   >
                     <MessageCircle className="w-4 h-4" />
-                    Quero o Plano {plan.name}
+                    Quero na Minha Barbearia
                   </a>
                   <Link
                     href="/barbearia-prime"
                     className="w-full inline-flex items-center justify-center gap-1.5 text-xs text-zinc-400 hover:text-orange-300 py-1.5 transition"
                   >
-                    Explorar demonstração gratuita
+                    Ver demonstração ao vivo
                     <ArrowRight className="w-3.5 h-3.5" />
                   </Link>
                 </div>
@@ -437,17 +492,17 @@ export default function SaaSLandingPage() {
 
         {/* CTA Final */}
         <section className="max-w-6xl mx-auto px-4 sm:px-6 pb-8">
-          <div className="rounded-3xl border border-orange-500/30 bg-gradient-to-r from-orange-500/15 via-zinc-950 to-zinc-950 p-8 sm:p-10 flex flex-col md:flex-row items-center justify-between gap-6">
+          <div className="rounded-3xl border border-orange-500/35 bg-gradient-to-r from-orange-500/15 via-zinc-950 to-zinc-950 p-8 sm:p-10 flex flex-col md:flex-row items-center justify-between gap-6">
             <div className="space-y-2 text-center md:text-left">
               <div className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-orange-400">
-                <Users className="w-4 h-4" />
-                Teste agora sem compromisso
+                <Sparkles className="w-4 h-4" />
+                Comece hoje mesmo
               </div>
               <h2 className="font-display text-2xl sm:text-3xl uppercase tracking-wide text-white">
-                Veja como sua barbearia vai ficar no {SAAS_INFO.name}
+                Pronto para profissionalizar sua barbearia de vez?
               </h2>
               <p className="text-sm text-zinc-400 max-w-xl">
-                Navegue pela <strong className="text-zinc-200">Barbearia Prime Club</strong> — nossa barbearia modelo já preenchida com serviços, barbeiros, agenda, clientes e dashboard financeiro.
+                Experimente agora a <strong className="text-zinc-200">Barbearia Prime Club</strong> e veja como seus clientes vão amar agendar com você.
               </p>
             </div>
             <div className="flex flex-wrap items-center justify-center gap-3 shrink-0">
@@ -455,16 +510,20 @@ export default function SaaSLandingPage() {
                 href="/barbearia-prime"
                 className="inline-flex items-center gap-2 rounded-2xl bg-orange-500 px-6 py-3.5 text-xs font-extrabold uppercase tracking-wider text-zinc-950 hover:bg-orange-400 transition"
               >
-                Abrir Barbearia Demo
+                Testar Barbearia Modelo
                 <ArrowRight className="w-4 h-4" />
               </Link>
-              <Link
-                href="/master"
+              <a
+                href={`https://wa.me/55${SAAS_INFO.contactWhatsapp}?text=${encodeURIComponent(
+                  `Olá! Vi o ${SAAS_INFO.name} e quero colocar na minha barbearia.`
+                )}`}
+                target="_blank"
+                rel="noopener noreferrer"
                 className="inline-flex items-center gap-2 rounded-2xl border border-zinc-700 bg-zinc-900 px-5 py-3.5 text-xs font-bold text-zinc-200 hover:border-orange-500/60 transition"
               >
-                <CreditCard className="w-4 h-4 text-orange-400" />
-                Painel Master
-              </Link>
+                <BarChart3 className="w-4 h-4 text-orange-400" />
+                Falar no WhatsApp
+              </a>
             </div>
           </div>
         </section>

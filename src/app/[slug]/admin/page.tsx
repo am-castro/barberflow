@@ -28,6 +28,7 @@ import { AdminCatalogTab } from "@/components/admin/AdminCatalogTab";
 import { AdminCustomersTab } from "@/components/admin/AdminCustomersTab";
 import { AdminDashboardTab } from "@/components/admin/AdminDashboardTab";
 import { AdminGalleryTab } from "@/components/admin/AdminGalleryTab";
+import { ThemeToggle } from "@/components/ThemeToggle";
 import { createGoogleProvider, getClientAuth } from "@/lib/firebase-client";
 import type { TenantRecord } from "@/lib/tenants-store";
 
@@ -273,6 +274,7 @@ function TenantAdminContent() {
           </div>
 
           <div className="flex items-center gap-1.5 shrink-0">
+            <ThemeToggle className="w-8 h-8" />
             {isSuperAdmin && (
               <Link
                 href="/master"

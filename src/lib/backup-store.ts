@@ -26,7 +26,7 @@ import { getTenant, updateTenantAdminEmails } from "@/lib/tenants-store";
 
 export interface BackupPayload {
   version: number;
-  app: "barberflow";
+  app: "navalho";
   slug: string;
   barbershopName: string;
   exportedAt: string;
@@ -70,7 +70,7 @@ export async function buildBackupPayload(
 
   return {
     version: 1,
-    app: "barberflow",
+    app: "navalho",
     slug,
     barbershopName: tenant?.name ?? slug,
     exportedAt: new Date().toISOString(),
@@ -288,7 +288,7 @@ export async function uploadBackupToGoogleDrive(
 }> {
   const { dateStr } = getFortalezaNow();
   const payload = await buildBackupPayload(slug, adminEmail, true);
-  const folderName = `BarberFlow Backups - ${payload.barbershopName}`;
+  const folderName = `Navalho Backups - ${payload.barbershopName}`;
   const fileName = `${slug}-backup-${dateStr}.json`;
   const jsonContent = JSON.stringify(payload, null, 2);
 
@@ -335,7 +335,7 @@ export async function uploadBackupToGoogleDrive(
     folderId = ((await createFolderRes.json()) as { id: string }).id;
   }
 
-  const boundary = "barberflow_backup_boundary_99412";
+  const boundary = "navalho_backup_boundary_99412";
   const metadata = {
     name: fileName,
     mimeType: "application/json",

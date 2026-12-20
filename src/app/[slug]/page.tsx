@@ -23,6 +23,7 @@ import {
 } from "@/components/LandingHoursStatus";
 import { LandingServicesSection } from "@/components/LandingServicesSection";
 import { SiteFooter } from "@/components/SiteFooter";
+import { ThemeToggle } from "@/components/ThemeToggle";
 
 function TenantLandingContent() {
   const params = useParams<{ slug: string }>();
@@ -90,7 +91,7 @@ function TenantLandingContent() {
               href="/"
               className="rounded-xl bg-orange-500 px-5 py-2.5 text-xs font-extrabold uppercase tracking-wider text-zinc-950 hover:bg-orange-400 transition"
             >
-              Ir para BarberFlow
+              Ir para Navalho
             </Link>
             <Link
               href="/barbearia-prime"
@@ -146,6 +147,7 @@ function TenantLandingContent() {
           </nav>
 
           <div className="flex items-center gap-2">
+            <ThemeToggle />
             <Link
               href={`/${tenant.slug}/admin`}
               title="Painel da Barbearia"

@@ -521,7 +521,7 @@ export function AdminAccessTab({
       setLastDriveBackupUrl(data.webViewLink);
       setBackupFeedback({
         type: "success",
-        text: `Backup "${data.fileName}" salvo na pasta "BarberFlow Backups - ${barbershopName}" do seu Google Drive!`,
+        text: `Backup "${data.fileName}" salvo na pasta "Navalho Backups - ${barbershopName}" do seu Google Drive!`,
       });
       await load();
     } catch (err) {
@@ -628,7 +628,7 @@ export function AdminAccessTab({
             <p className="text-xs text-zinc-400">
               Envia o arquivo completo para a pasta{" "}
               <strong className="text-zinc-200">
-                BarberFlow Backups - {barbershopName}
+                Navalho Backups - {barbershopName}
               </strong>{" "}
               diretamente no Google Drive da sua conta conectada.
             </p>

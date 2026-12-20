@@ -25,7 +25,7 @@ export const metadata: Metadata = {
     "gestão barbearia",
     "controle financeiro barbearia",
     "agenda whatsapp barbearia",
-    "barberflow",
+    "navalho",
   ],
   manifest: "/manifest.webmanifest",
   appleWebApp: {
@@ -51,7 +51,18 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="pt-BR" className={`${inter.variable} ${oswald.variable}`}>
+    <html
+      lang="pt-BR"
+      className={`${inter.variable} ${oswald.variable}`}
+      suppressHydrationWarning
+    >
+      <head>
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `(function(){try{var t=localStorage.getItem('navalho_theme');if(t==='light'){document.documentElement.setAttribute('data-theme','light');document.documentElement.style.colorScheme='light';}}catch(e){}})();`,
+          }}
+        />
+      </head>
       <body className="antialiased min-h-screen bg-[#0a0a0b] text-zinc-100 font-sans selection:bg-orange-500 selection:text-zinc-950">
         {children}
       </body>
