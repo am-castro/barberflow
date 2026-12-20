@@ -1,0 +1,106 @@
+export type ChangelogItemType = "feature" | "improvement" | "fix";
+
+export interface ChangelogItem {
+  type: ChangelogItemType;
+  text: string;
+}
+
+export interface ChangelogEntry {
+  version: string;
+  date: string;
+  title: string;
+  items: ChangelogItem[];
+}
+
+export const APP_VERSION = "1.6.0";
+
+export const CHANGELOG: ChangelogEntry[] = [
+  {
+    version: "1.6.0",
+    date: "20/12/2026",
+    title: "Relatório por Barbeiro, Edição de Serviços e Changelog",
+    items: [
+      {
+        type: "feature",
+        text: "Novo Relatório por Barbeiro no Painel: lucro bruto, líquido, taxas, ticket médio, tempo em cadeira, clientes exclusivos (que cortam só com ele) e resumo copiável para WhatsApp.",
+      },
+      {
+        type: "feature",
+        text: "Agora é possível alterar o(s) serviço(s) de um agendamento mesmo depois de confirmado ou pago — com recálculo automático do valor bruto, taxa e lucro líquido.",
+      },
+      {
+        type: "feature",
+        text: "Suporte a Domínio Próprio em Config para sua barbearia abrir com a própria URL exclusiva.",
+      },
+      {
+        type: "feature",
+        text: "Histórico de atualizações (Changelog) automático ao entrar em novas versões e acessível a qualquer momento em Config.",
+      },
+    ],
+  },
+  {
+    version: "1.5.0",
+    date: "20/12/2026",
+    title: "Tema Light & Dark, Modo de Agendamento e Logo Própria",
+    items: [
+      {
+        type: "feature",
+        text: "Alternância entre Modo Claro e Modo Escuro em todas as telas do sistema.",
+      },
+      {
+        type: "feature",
+        text: "Escolha o fluxo de agendamento da barbearia: Agendamento Direto com Aprovação (1 clique) ou Solicitação via WhatsApp.",
+      },
+      {
+        type: "feature",
+        text: "Upload da própria logo da barbearia e liberação de e-mails da equipe/funcionários direto em Config.",
+      },
+      {
+        type: "fix",
+        text: "Login Google estabilizado em projeto dedicado sem bloqueio de popup no Chrome e Safari.",
+      },
+    ],
+  },
+  {
+    version: "1.4.0",
+    date: "19/12/2026",
+    title: "Lançamento Navalho — Gestão Completa para Barbearias",
+    items: [
+      {
+        type: "feature",
+        text: "Dashboard financeiro com Bruto, Taxas decimais (ex: 0,37%), Líquido, gráfico semanal clicável e ranking de clientes fiéis (apenas cortes pagos).",
+      },
+      {
+        type: "feature",
+        text: "Agenda inteligente com multi-serviços, duração personalizada, horários livres copiáveis e parser automático de mensagens do WhatsApp.",
+      },
+      {
+        type: "feature",
+        text: "Base de clientes com alertas de inativos, mensagens com macros e backup completo (JSON, Google Drive e diário automático).",
+      },
+    ],
+  },
+];
+
+function compareSemver(a: string, b: string): number {
+  const pa = a.split(".").map((n) => Number(n) || 0);
+  const pb = b.split(".").map((n) => Number(n) || 0);
+  for (let i = 0; i < 3; i++) {
+    const diff = (pa[i] ?? 0) - (pb[i] ?? 0);
+    if (diff !== 0) return diff;
+  }
+  return 0;
+}
+
+/**
+ * Retorna todas as versões estritamente mais novas que `lastSeenVersion`.
+ * Se `lastSeenVersion` for nulo (primeiro acesso com changelog), retorna a versão mais recente.
+ */
+export function getUnseenChangelog(
+  lastSeenVersion: string | null
+): ChangelogEntry[] {
+  if (!lastSeenVersion) {
+    return CHANGELOG.slice(0, 1);
+  }
+  return CHANGELOG.filter((entry) => compareSemver(entry.version, lastSeenVersion) > 0);
+}

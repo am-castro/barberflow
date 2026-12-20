@@ -32,7 +32,13 @@ import { AdminCatalogTab } from "@/components/admin/AdminCatalogTab";
 import { AdminCustomersTab } from "@/components/admin/AdminCustomersTab";
 import { AdminDashboardTab } from "@/components/admin/AdminDashboardTab";
 import { AdminGalleryTab } from "@/components/admin/AdminGalleryTab";
+import { ChangelogModal } from "@/components/admin/ChangelogModal";
 import { ThemeToggle } from "@/components/ThemeToggle";
+import {
+  APP_VERSION,
+  getUnseenChangelog,
+  type ChangelogEntry,
+} from "@/config/changelog";
 import { createGoogleProvider, getClientAuth } from "@/lib/firebase-client";
 import type { TenantRecord } from "@/lib/tenants-store";
 
@@ -60,6 +66,40 @@ function TenantAdminContent() {
   const [tenant, setTenant] = useState<TenantRecord | null>(null);
   const [accessError, setAccessError] = useState("");
   const [activeTab, setActiveTab] = useState<AdminTab>("dashboard");
+  const [unseenChangelog, setUnseenChangelog] = useState<ChangelogEntry[]>([]);
+  const [showWhatsNew, setShowWhatsNew] = useState(false);
+
+  useEffect(() => {
+    if (!authorized || !tenant) return;
+    // Só dispara o modal automático para usuários autenticados (ou visitante no demo na primeira visita)
+    const userKey = (firebaseUser?.email ?? "demo").toLowerCase();
+    try {
+      const storageKey = `navalho_seen_version_${tenant.slug}_${userKey}`;
+      const lastSeen = localStorage.getItem(storageKey);
+      const unseen = getUnseenChangelog(lastSeen);
+      if (unseen.length > 0) {
+        setUnseenChangelog(unseen);
+        setShowWhatsNew(true);
+      }
+    } catch {
+      // ignore
+    }
+  }, [authorized, tenant, firebaseUser?.email]);
+
+  function handleDismissWhatsNew() {
+    setShowWhatsNew(false);
+    if (tenant) {
+      const userKey = (firebaseUser?.email ?? "demo").toLowerCase();
+      try {
+        localStorage.setItem(
+          `navalho_seen_version_${tenant.slug}_${userKey}`,
+          APP_VERSION
+        );
+      } catch {
+        // ignore
+      }
+    }
+  }
 
   const getAuthHeaders = useCallback(async (): Promise<Record<string, string>> => {
     const auth = await getClientAuth();
@@ -419,6 +459,13 @@ function TenantAdminContent() {
           />
         )}
       </main>
+
+      <ChangelogModal
+        open={showWhatsNew}
+        entries={unseenChangelog}
+        isAutoWhatsNew
+        onClose={handleDismissWhatsNew}
+      />
 
       {/* Bottom Tab Bar PWA */}
       <nav className="fixed bottom-0 inset-x-0 z-30 border-t border-zinc-800/90 bg-zinc-950/95 backdrop-blur-md">
