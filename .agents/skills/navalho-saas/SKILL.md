@@ -53,4 +53,4 @@ git status --short
 git add -A && git commit -m "feat: ..." && git push origin main
 ```
 Vercel auto-deploys `main` to `https://navalho.vercel.app`.
-If adding a new custom domain in Vercel, also add it to **Firebase Console → `lorak-barbearia` → Authentication → Settings → Authorized domains**.
+If adding a new custom domain in Vercel, also add it to **Firebase Console → `navalho-app` → Authentication → Settings → Authorized domains**.

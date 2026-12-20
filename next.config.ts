@@ -7,12 +7,12 @@ const nextConfig: NextConfig = {
     return [
       {
         source: "/__/auth/:path*",
-        destination: "https://lorak-barbearia.firebaseapp.com/__/auth/:path*",
+        destination: "https://navalho-app.firebaseapp.com/__/auth/:path*",
       },
       {
         source: "/__/firebase/init.json",
         destination:
-          "https://lorak-barbearia.firebaseapp.com/__/firebase/init.json",
+          "https://navalho-app.firebaseapp.com/__/firebase/init.json",
       },
     ];
   },
