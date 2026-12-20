@@ -1,17 +1,34 @@
-<!-- BEGIN:nextjs-agent-rules -->
+---
+description: Dedicated agent rules and architecture constraints for Navalho (multi-tenant barbershop SaaS).
+---
 
-## This is NOT the Next.js you know
+# Navalho SaaS — Project Agent Rules
 
-This version has breaking changes — APIs, conventions, and file structure may all differ from your training data. Read the relevant guide in `node_modules/next/dist/docs/` (resolved from this file's directory; in monorepos the `next` package may not be visible from the repo root) before writing any code. Heed deprecation notices.
+You are working on **Navalho** (`barberflow/`), a multi-tenant barbershop SaaS platform deployed at **`https://navalho.vercel.app`** (GitHub: `am-castro/barberflow`, Vercel project: `navalho`).
 
-This block is written and re-added by `next dev` — verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
+## Architecture & Strict Tenant Isolation
+- **Every barbershop lives at `/{slug}`** (`/{slug}`, `/{slug}/agendar`, `/{slug}/admin`).
+- **All tenant data in Firestore MUST stay strictly inside `tenants/{slug}/...`**:
+  - `tenants/{slug}` — tenant profile, `active`, `plan`, `logoUrl`, `adminEmails`
+  - `tenants/{slug}/appointments/{id}`
+  - `tenants/{slug}/customers/{phone}`
+  - `tenants/{slug}/gallery/{id}`
+  - `tenants/{slug}/settings/catalog`
+  - `tenants/{slug}/settings/schedule`
+  - `tenants/{slug}/backups/{YYYY-MM-DD}`
+- **Every `/api/t/[slug]/admin/*` endpoint MUST call `verifyTenantAdminRequest(request, slug)`** from `src/lib/admin-auth.ts`.
+- **Every `/api/master/*` endpoint MUST call `verifySuperAdminRequest(request)`** (restricted to `antoniomarcos.mc36@gmail.com` and `amkingplayer@gmail.com`).
+- **Demo Tenant (`barbearia-prime`)**:
+  - `barbearia-prime/admin` allows open read/write demo access without Google login (`verifyTenantAdminRequest` allows `slug === SAAS_INFO.demoSlug`).
+  - Demo data MUST ONLY use strictly fictitious phone numbers (`00900000000`–`00900000016`) — never real phone numbers.
 
-<!-- END:nextjs-agent-rules -->
+## UI, Branding & Theme Rules
+- **Brand**: **Navalho** — pirate skull logo at `public/logo-navalho.jpg`; demo barbershop logo at `public/logo-prime-club.jpg`.
+- **Light & Dark Theme**: Controlled via `html[data-theme="light"]` in `src/app/globals.css` and `src/components/ThemeToggle.tsx` (`localStorage` key `navalho_theme`). Every new page header MUST include `<ThemeToggle />` and remain legible in both dark and light modes.
+- **Commercial Landing Page (`/`)**: Keep copy short, sales-driven, and completely free of technical jargon (no "PWA", "JSON", "multi-tenant", "parser", "isolamento de banco").
+- **Booking Modes per Barbershop**: `bookingMode` in `tenants/{slug}/settings/schedule` supports `"direct_confirm"` (saves directly as `pending` for 1-click approve/reject) and `"whatsapp_manual"` (opens formatted WhatsApp message for manual parsing).
 
-<!-- BEGIN:nextjs-agent-upgrade -->
-
-## Next.js upgrade reminders
-
-Upgrade reminders emitted by this project's installed Next.js CLI during `next dev` or `next build` are part of the `experimental.agentUpgrade` workflow. Follow these reminders' instructions while respecting user instructions declining upgrades.
-
-<!-- END:nextjs-agent-upgrade -->
+## Verification Before Pushing
+1. Run `npm run build` inside `barberflow/` (must pass with 0 TypeScript and Turbopack errors).
+2. Confirm `git status` does not stage `.env.local` or `.local-*.json`.
+3. Push to `origin main` -> Vercel automatically deploys to `https://navalho.vercel.app`.
