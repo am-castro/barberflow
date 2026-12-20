@@ -8,18 +8,22 @@ import {
   CheckCircle2,
   Clock,
   Cloud,
+  Copy,
   CreditCard,
   Download,
   ExternalLink,
+  Globe,
   HardDrive,
   Loader2,
   MailPlus,
   MessageCircle,
   Plus,
+  RefreshCw,
   ShieldCheck,
   Trash2,
   Upload,
 } from "lucide-react";
+import type { VercelDomainStatus } from "@/lib/vercel-domains";
 import type { DailyCloudBackupSummary } from "@/lib/backup-store";
 import { createGoogleDriveProvider, getClientAuth } from "@/lib/firebase-client";
 import {
@@ -81,6 +85,12 @@ export function AdminAccessTab({
   const [logoUrl, setLogoUrl] = useState("");
   const [savingLogo, setSavingLogo] = useState(false);
   const [logoSaved, setLogoSaved] = useState(false);
+  const [customDomain, setCustomDomain] = useState("");
+  const [domainInput, setDomainInput] = useState("");
+  const [domainStatus, setDomainStatus] = useState<VercelDomainStatus | null>(null);
+  const [savingDomain, setSavingDomain] = useState(false);
+  const [domainMsg, setDomainMsg] = useState<{ type: "success" | "error"; text: string } | null>(null);
+  const [copiedDns, setCopiedDns] = useState<string | null>(null);
 
   const [loading, setLoading] = useState(true);
   const [savingAccess, setSavingAccess] = useState(false);
@@ -101,10 +111,11 @@ export function AdminAccessTab({
     setErrorMsg("");
     try {
       const headers = await getAuthHeaders();
-      const [accessRes, settingsRes, snapRes] = await Promise.all([
+      const [accessRes, settingsRes, snapRes, domainRes] = await Promise.all([
         fetch(`${apiBase}/admin/access`, { headers, cache: "no-store" }),
         fetch(`${apiBase}/settings`, { cache: "no-store" }),
         fetch(`${apiBase}/admin/backup?list=snapshots`, { headers, cache: "no-store" }),
+        fetch(`${apiBase}/admin/domain`, { headers, cache: "no-store" }),
       ]);
       if (accessRes.ok) {
         const data = await accessRes.json();
@@ -152,6 +163,13 @@ export function AdminAccessTab({
       if (snapRes.ok) {
         const sn = await snapRes.json();
         setSnapshots(Array.isArray(sn.snapshots) ? sn.snapshots : []);
+      }
+      if (domainRes.ok) {
+        const dm = await domainRes.json();
+        const savedDom = typeof dm.customDomain === "string" ? dm.customDomain : "";
+        setCustomDomain(savedDom);
+        setDomainInput(savedDom);
+        setDomainStatus(dm.status ?? null);
       }
     } finally {
       setLoading(false);
@@ -232,6 +250,76 @@ export function AdminAccessTab({
     } finally {
       setSavingLogo(false);
       e.target.value = "";
+    }
+  }
+
+  async function handleSaveDomain(e: React.FormEvent) {
+    e.preventDefault();
+    setSavingDomain(true);
+    setDomainMsg(null);
+    try {
+      const headers = await getAuthHeaders();
+      const res = await fetch(`${apiBase}/admin/domain`, {
+        method: "PUT",
+        headers: { ...headers, "Content-Type": "application/json" },
+        body: JSON.stringify({ customDomain: domainInput }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Erro ao conectar domínio.");
+      setCustomDomain(data.customDomain ?? "");
+      setDomainInput(data.customDomain ?? "");
+      setDomainStatus(data.status ?? null);
+      setDomainMsg({
+        type: "success",
+        text: data.customDomain
+          ? `Domínio ${data.customDomain} salvo! Siga as instruções de DNS abaixo.`
+          : "Domínio próprio removido.",
+      });
+    } catch (err) {
+      setDomainMsg({
+        type: "error",
+        text: err instanceof Error ? err.message : "Erro ao salvar domínio.",
+      });
+    } finally {
+      setSavingDomain(false);
+    }
+  }
+
+  async function handleCheckDomain() {
+    setSavingDomain(true);
+    setDomainMsg(null);
+    try {
+      const headers = await getAuthHeaders();
+      const res = await fetch(`${apiBase}/admin/domain`, {
+        headers,
+        cache: "no-store",
+      });
+      if (res.ok) {
+        const data = await res.json();
+        setDomainStatus(data.status ?? null);
+      }
+    } finally {
+      setSavingDomain(false);
+    }
+  }
+
+  async function handleRemoveDomain() {
+    setSavingDomain(true);
+    setDomainMsg(null);
+    try {
+      const headers = await getAuthHeaders();
+      const res = await fetch(`${apiBase}/admin/domain`, {
+        method: "DELETE",
+        headers,
+      });
+      if (res.ok) {
+        setCustomDomain("");
+        setDomainInput("");
+        setDomainStatus(null);
+        setDomainMsg({ type: "success", text: "Domínio próprio desconectado." });
+      }
+    } finally {
+      setSavingDomain(false);
     }
   }
 
@@ -1113,6 +1201,145 @@ export function AdminAccessTab({
                 )}
               </div>
             </div>
+          </div>
+
+          {/* Domínio Próprio */}
+          <div className="rounded-2xl border border-zinc-800 bg-zinc-950 p-4 space-y-3.5">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <Globe className="w-4 h-4 text-orange-400" />
+                <h3 className="text-sm font-bold text-white">
+                  Domínio Próprio (Site Exclusivo)
+                </h3>
+              </div>
+              {customDomain && domainStatus && (
+                <span
+                  className={`text-[10px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full border ${
+                    domainStatus.configured
+                      ? "bg-emerald-500/15 text-emerald-400 border-emerald-500/35"
+                      : "bg-amber-500/15 text-amber-300 border-amber-500/35"
+                  }`}
+                >
+                  {domainStatus.configured ? "Ativo com HTTPS" : "Aguardando DNS"}
+                </span>
+              )}
+            </div>
+            <p className="text-xs text-zinc-400 leading-relaxed">
+              Conecte o domínio que você comprou (ex:{" "}
+              <strong className="text-zinc-200">suabarbearia.com.br</strong>) para
+              que sua barbearia abra como um site independente, sem aparecer{" "}
+              <span className="font-mono">/{slug}</span> na barra de endereço.
+            </p>
+
+            <form onSubmit={handleSaveDomain} className="flex gap-2">
+              <input
+                type="text"
+                placeholder="suabarbearia.com.br"
+                value={domainInput}
+                onChange={(e) => setDomainInput(e.target.value)}
+                className="flex-1 rounded-xl border border-zinc-800 bg-zinc-900 px-3 py-2 text-xs text-white placeholder:text-zinc-500 focus:border-orange-500 focus:outline-none"
+              />
+              <button
+                type="submit"
+                disabled={savingDomain}
+                className="inline-flex items-center gap-1.5 rounded-xl bg-orange-500 px-3.5 py-2 text-xs font-bold text-zinc-950 hover:bg-orange-400 transition cursor-pointer disabled:opacity-60"
+              >
+                {savingDomain && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
+                Conectar
+              </button>
+            </form>
+
+            {domainMsg && (
+              <p
+                className={`text-xs ${
+                  domainMsg.type === "success" ? "text-emerald-400" : "text-red-400"
+                }`}
+              >
+                {domainMsg.text}
+              </p>
+            )}
+
+            {customDomain && domainStatus && (
+              <div className="rounded-xl border border-zinc-800 bg-zinc-900/60 p-3.5 space-y-3">
+                <div className="flex items-center justify-between gap-2">
+                  <p className="text-xs text-zinc-300">{domainStatus.message}</p>
+                  <div className="flex items-center gap-1.5 shrink-0">
+                    <button
+                      type="button"
+                      onClick={handleCheckDomain}
+                      disabled={savingDomain}
+                      title="Verificar DNS agora"
+                      className="p-1.5 rounded-lg border border-zinc-700 text-zinc-300 hover:text-orange-400 cursor-pointer"
+                    >
+                      <RefreshCw
+                        className={`w-3.5 h-3.5 ${savingDomain ? "animate-spin" : ""}`}
+                      />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={handleRemoveDomain}
+                      disabled={savingDomain}
+                      title="Desconectar domínio"
+                      className="p-1.5 rounded-lg border border-zinc-700 text-zinc-400 hover:text-red-400 cursor-pointer"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                </div>
+
+                {!domainStatus.configured && (
+                  <div className="space-y-2">
+                    <p className="text-[11px] font-semibold uppercase tracking-wider text-orange-400">
+                      Adicione estes registros DNS onde você comprou o domínio:
+                    </p>
+                    <div className="space-y-1.5">
+                      {domainStatus.dnsInstructions.map((rec) => {
+                        const key = `${rec.type}-${rec.name}`;
+                        return (
+                          <div
+                            key={key}
+                            className="rounded-lg border border-zinc-800 bg-zinc-950 px-3 py-2 flex items-center justify-between gap-2 text-xs font-mono"
+                          >
+                            <div className="flex flex-wrap items-center gap-2 min-w-0">
+                              <span className="px-1.5 py-0.5 rounded bg-orange-500/15 text-orange-400 font-bold text-[10px]">
+                                {rec.type}
+                              </span>
+                              <span className="text-zinc-400">Nome: {rec.name}</span>
+                              <span className="text-white truncate">
+                                Valor: {rec.value}
+                              </span>
+                            </div>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                navigator.clipboard
+                                  .writeText(rec.value)
+                                  .catch(() => {});
+                                setCopiedDns(key);
+                                setTimeout(() => setCopiedDns(null), 1800);
+                              }}
+                              className="inline-flex items-center gap-1 text-[11px] font-sans text-zinc-300 hover:text-orange-400 shrink-0 cursor-pointer"
+                            >
+                              {copiedDns === key ? (
+                                <>
+                                  <Check className="w-3 h-3 text-emerald-400" />
+                                  Copiado
+                                </>
+                              ) : (
+                                <>
+                                  <Copy className="w-3 h-3" />
+                                  Copiar
+                                </>
+                              )}
+                            </button>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
           </div>
 
           {/* Equipe e Funcionários Autorizados */}

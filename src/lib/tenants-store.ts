@@ -26,6 +26,7 @@ export interface TenantRecord {
   addressShort: string;
   mapsUrl: string;
   logoUrl: string;
+  customDomain?: string;
   accentColor: string;
   plan: TenantPlan;
   active: boolean;
@@ -145,6 +146,43 @@ export async function getTenant(slug: string): Promise<TenantRecord | null> {
   return all.find((t) => t.slug === clean) ?? null;
 }
 
+export function normalizeDomain(raw: string): string {
+  const cleaned = raw
+    .trim()
+    .toLowerCase()
+    .replace(/^https?:\/\//, "")
+    .replace(/\/.*$/, "")
+    .replace(/:\d+$/, "")
+    .replace(/\.$/, "");
+  if (!cleaned) return "";
+  if (!/^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?(\.[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?)+$/.test(cleaned)) {
+    throw new Error(
+      "Domínio inválido. Informe apenas o domínio, ex: suabarbearia.com.br"
+    );
+  }
+  return cleaned;
+}
+
+export async function getTenantByDomain(
+  rawHost: string
+): Promise<TenantRecord | null> {
+  const host = rawHost
+    .trim()
+    .toLowerCase()
+    .replace(/:\d+$/, "")
+    .replace(/\.$/, "");
+  if (!host) return null;
+  const bare = host.replace(/^www\./, "");
+  const all = await listTenants();
+  return (
+    all.find((t) => {
+      if (!t.active || !t.customDomain) return false;
+      const d = t.customDomain.toLowerCase().replace(/^www\./, "");
+      return t.customDomain.toLowerCase() === host || d === bare;
+    }) ?? null
+  );
+}
+
 export interface UpsertTenantInput {
   slug: string;
   name: string;
@@ -155,6 +193,7 @@ export interface UpsertTenantInput {
   addressShort?: string;
   mapsUrl?: string;
   logoUrl?: string;
+  customDomain?: string;
   accentColor?: string;
   plan?: TenantPlan;
   active?: boolean;
@@ -192,6 +231,11 @@ export async function upsertTenant(
       ? input.plan
       : existing?.plan ?? "profissional";
 
+  const nextCustomDomain =
+    input.customDomain !== undefined
+      ? normalizeDomain(input.customDomain)
+      : existing?.customDomain ?? "";
+
   const record: TenantRecord = {
     slug,
     name,
@@ -218,6 +262,7 @@ export async function upsertTenant(
     addressShort,
     mapsUrl,
     logoUrl: (input.logoUrl ?? existing?.logoUrl ?? "").trim(),
+    ...(nextCustomDomain ? { customDomain: nextCustomDomain } : {}),
     accentColor:
       typeof input.accentColor === "string" &&
       /^#[0-9A-Fa-f]{6}$/.test(input.accentColor)
