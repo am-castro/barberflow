@@ -24,6 +24,7 @@ import {
   ShieldCheck,
   Users,
 } from "lucide-react";
+import { SAAS_INFO } from "@/config/barbershop";
 import { AdminAccessTab } from "@/components/admin/AdminAccessTab";
 import { AdminAgendaTab } from "@/components/admin/AdminAgendaTab";
 import { AdminCatalogTab } from "@/components/admin/AdminCatalogTab";
@@ -45,6 +46,7 @@ type AdminTab =
 function TenantAdminContent() {
   const params = useParams<{ slug: string }>();
   const slug = String(params?.slug ?? "");
+  const isDemoTenant = slug === SAAS_INFO.demoSlug;
 
   const [firebaseUser, setFirebaseUser] = useState<User | null>(null);
   const [authReady, setAuthReady] = useState(false);
@@ -103,13 +105,14 @@ function TenantAdminContent() {
     getClientAuth().then((auth) => {
       if (!auth) {
         setAuthReady(true);
+        if (isDemoTenant) verifyAccess();
         return;
       }
       getRedirectResult(auth).catch(() => {});
       unsub = onAuthStateChanged(auth, (user) => {
         setFirebaseUser(user);
         setAuthReady(true);
-        if (user) {
+        if (user || isDemoTenant) {
           verifyAccess();
         } else {
           setAuthorized(false);
@@ -121,7 +124,7 @@ function TenantAdminContent() {
     return () => {
       if (unsub) unsub();
     };
-  }, [verifyAccess]);
+  }, [verifyAccess, isDemoTenant]);
 
   async function handleGoogleLogin(useRedirect = false) {
     setSigningIn(true);
@@ -165,7 +168,7 @@ function TenantAdminContent() {
     if (auth) await signOut(auth);
   }
 
-  if (!authReady || (firebaseUser && verifying && !authorized)) {
+  if (!authReady || ((firebaseUser || isDemoTenant) && verifying && !authorized)) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-[#0a0a0b] text-zinc-400 gap-2.5">
         <Loader2 className="w-5 h-5 animate-spin text-orange-500" />
@@ -174,7 +177,7 @@ function TenantAdminContent() {
     );
   }
 
-  if (!firebaseUser) {
+  if (!firebaseUser && !isDemoTenant) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-[#0a0a0b] p-4">
         <div className="w-full max-w-md rounded-3xl border border-zinc-800 bg-zinc-950 p-7 space-y-6 text-center shadow-2xl">
@@ -239,9 +242,11 @@ function TenantAdminContent() {
             <p className="text-xs text-red-300">
               {accessError || "Seu e-mail não tem permissão para acessar esta barbearia."}
             </p>
-            <p className="text-[11px] text-zinc-500">
-              Logado como: {firebaseUser.email}
-            </p>
+            {firebaseUser?.email && (
+              <p className="text-[11px] text-zinc-500">
+                Logado como: {firebaseUser.email}
+              </p>
+            )}
           </div>
           <div className="flex items-center justify-center gap-2">
             <button
@@ -300,7 +305,7 @@ function TenantAdminContent() {
                 {tenant.name}
               </p>
               <p className="text-[10px] text-zinc-400 truncate">
-                {firebaseUser.email}
+                {firebaseUser?.email ?? "Modo Demonstração Livre"}
               </p>
             </div>
           </div>
@@ -324,17 +329,36 @@ function TenantAdminContent() {
             >
               <ExternalLink className="w-4 h-4" />
             </Link>
-            <button
-              type="button"
-              onClick={handleLogout}
-              title="Sair"
-              className="p-2 rounded-xl border border-zinc-800 bg-zinc-900 text-zinc-400 hover:text-red-400 transition cursor-pointer"
-            >
-              <LogOut className="w-4 h-4" />
-            </button>
+            {firebaseUser && (
+              <button
+                type="button"
+                onClick={handleLogout}
+                title="Sair"
+                className="p-2 rounded-xl border border-zinc-800 bg-zinc-900 text-zinc-400 hover:text-red-400 transition cursor-pointer"
+              >
+                <LogOut className="w-4 h-4" />
+              </button>
+            )}
           </div>
         </div>
       </header>
+
+      {/* Banner discreto no Modo Demo */}
+      {isDemoTenant && !firebaseUser && (
+        <div className="bg-orange-500/15 border-b border-orange-500/30">
+          <div className="max-w-4xl mx-auto px-4 py-2 flex flex-wrap items-center justify-between gap-2 text-xs">
+            <span className="text-orange-300 font-semibold">
+              Demonstração aberta — explore o painel livremente (sem precisar de login).
+            </span>
+            <Link
+              href="/master"
+              className="text-[11px] font-bold text-orange-400 hover:underline"
+            >
+              Gerenciar barbearias (/master) →
+            </Link>
+          </div>
+        </div>
+      )}
 
       {/* Conteúdo */}
       <main className="max-w-4xl mx-auto px-4 pt-5">

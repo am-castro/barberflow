@@ -1,4 +1,6 @@
 import { NextRequest } from "next/server";
+import { SAAS_INFO } from "@/config/barbershop";
+import { ensureDemoTenantSeeded } from "@/lib/demo-seed";
 import { getTenant } from "@/lib/tenants-store";
 
 export const SUPER_ADMIN_EMAILS = [
@@ -102,6 +104,24 @@ export async function verifyTenantAdminRequest(
   request: NextRequest,
   slug: string
 ): Promise<VerifiedUser> {
+  // Barbearia modelo (demo) permite acesso livre ao painel para demonstração comercial
+  if (slug === SAAS_INFO.demoSlug) {
+    await ensureDemoTenantSeeded().catch(() => {});
+    const authHeader = request.headers.get("authorization") ?? "";
+    if (authHeader.startsWith("Bearer ") && authHeader.length > 10) {
+      try {
+        return await verifyFirebaseUser(request);
+      } catch {
+        // fallback para visitante demo
+      }
+    }
+    return {
+      email: "demo@navalho.app",
+      displayName: "Visitante Demo",
+      isSuperAdmin: false,
+    };
+  }
+
   const user = await verifyFirebaseUser(request);
   const tenant = await getTenant(slug);
 
