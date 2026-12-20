@@ -372,12 +372,6 @@ function TenantAdminContent() {
             <span className="text-orange-300 font-semibold">
               Demonstração aberta — explore o painel livremente (sem precisar de login).
             </span>
-            <Link
-              href="/master"
-              className="text-[11px] font-bold text-orange-400 hover:underline"
-            >
-              Gerenciar barbearias (/master) →
-            </Link>
           </div>
         </div>
       )}

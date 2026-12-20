@@ -9,7 +9,6 @@ import {
   Flame,
   MessageCircle,
   Scissors,
-  ShieldCheck,
   Smartphone,
   Sparkles,
   TrendingUp,
@@ -139,13 +138,6 @@ export default function SaaSLandingPage() {
 
           <div className="flex items-center gap-2">
             <ThemeToggle />
-            <Link
-              href="/master"
-              className="hidden sm:inline-flex items-center gap-1.5 rounded-xl border border-zinc-800 bg-zinc-900/90 px-3 py-2 text-xs font-semibold text-zinc-300 hover:border-orange-500/50 hover:text-white transition"
-            >
-              <ShieldCheck className="w-3.5 h-3.5 text-orange-400" />
-              Entrar
-            </Link>
             <Link
               href="/barbearia-prime"
               className="inline-flex items-center gap-1.5 rounded-xl bg-orange-500 px-3.5 py-2 text-xs font-extrabold uppercase tracking-wider text-zinc-950 hover:bg-orange-400 transition shadow-lg shadow-orange-950/30"

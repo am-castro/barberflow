@@ -115,12 +115,6 @@ export function SiteFooter({ tenant }: { tenant?: TenantPublicInfo }) {
               >
                 Ver Demo ao Vivo
               </Link>
-              <Link
-                href="/master"
-                className="px-3 py-1.5 rounded-lg text-zinc-400 hover:text-white hover:bg-zinc-900 transition"
-              >
-                Painel Master
-              </Link>
             </div>
           )}
         </div>
