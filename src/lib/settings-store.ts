@@ -6,6 +6,7 @@ import {
   DEFAULT_PAYMENT_METHODS,
   OPENING_HOURS,
   SAAS_INFO,
+  type BookingMode,
   type DaySchedule,
   type PaymentMethodConfig,
 } from "@/config/barbershop";
@@ -23,6 +24,7 @@ export interface BarbershopScheduleSettings {
   slotIntervalMinutes: number;
   blockedDates: string[];
   whatsappPhone: string;
+  bookingMode: BookingMode;
   inactiveAlertMonths: number;
   messageTemplates: MessageTemplatesConfig;
   paymentMethods: PaymentMethodConfig[];
@@ -44,6 +46,7 @@ export function getDefaultScheduleSettings(): BarbershopScheduleSettings {
     slotIntervalMinutes: BARBERSHOP_INFO.slotIntervalMinutes,
     blockedDates: [],
     whatsappPhone: DEFAULT_BARBERSHOP_WHATSAPP,
+    bookingMode: "direct_confirm",
     inactiveAlertMonths: 2,
     messageTemplates: { ...DEFAULT_MESSAGE_TEMPLATES },
     paymentMethods: DEFAULT_PAYMENT_METHODS.map((p) => ({ ...p })),
@@ -103,6 +106,11 @@ function sanitizeSettings(
       : rawWa.slice(0, 11);
   const whatsappPhone =
     cleanedWa.length >= 10 ? cleanedWa : DEFAULT_BARBERSHOP_WHATSAPP;
+
+  const bookingMode: BookingMode =
+    raw.bookingMode === "whatsapp_manual"
+      ? "whatsapp_manual"
+      : "direct_confirm";
 
   const inactiveRaw = Number(raw.inactiveAlertMonths);
   const inactiveAlertMonths =
@@ -166,6 +174,7 @@ function sanitizeSettings(
     slotIntervalMinutes,
     blockedDates,
     whatsappPhone,
+    bookingMode,
     inactiveAlertMonths,
     messageTemplates,
     paymentMethods,

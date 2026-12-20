@@ -31,7 +31,9 @@ import {
 import { formatPhoneInput, normalizePhone } from "@/lib/phone";
 import { getFortalezaNow } from "@/lib/schedule";
 import {
+  BOOKING_MODE_OPTIONS,
   DEFAULT_PAYMENT_METHODS,
+  type BookingMode,
   type PaymentMethodConfig,
 } from "@/config/barbershop";
 import { AdminHoursTab } from "@/components/admin/AdminHoursTab";
@@ -73,6 +75,12 @@ export function AdminAccessTab({
   const [lastDriveBackupEmail, setLastDriveBackupEmail] = useState<string>("");
   const [lastDriveBackupUrl, setLastDriveBackupUrl] = useState<string>("");
   const [snapshots, setSnapshots] = useState<DailyCloudBackupSummary[]>([]);
+  const [bookingMode, setBookingMode] = useState<BookingMode>("direct_confirm");
+  const [savingBookingMode, setSavingBookingMode] = useState(false);
+  const [bookingModeSaved, setBookingModeSaved] = useState(false);
+  const [logoUrl, setLogoUrl] = useState("");
+  const [savingLogo, setSavingLogo] = useState(false);
+  const [logoSaved, setLogoSaved] = useState(false);
 
   const [loading, setLoading] = useState(true);
   const [savingAccess, setSavingAccess] = useState(false);
@@ -100,7 +108,13 @@ export function AdminAccessTab({
       ]);
       if (accessRes.ok) {
         const data = await accessRes.json();
-        setEmails(Array.isArray(data.emails) ? data.emails : []);
+        setEmails(
+          Array.isArray(data.admins)
+            ? data.admins
+            : Array.isArray(data.emails)
+              ? data.emails
+              : []
+        );
         setOwnerEmails(
           Array.isArray(data.superAdmins)
             ? data.superAdmins
@@ -108,11 +122,20 @@ export function AdminAccessTab({
               ? data.ownerEmails
               : []
         );
+        if (typeof data.tenant?.logoUrl === "string") {
+          setLogoUrl(data.tenant.logoUrl);
+        }
       }
       if (settingsRes.ok) {
         const sData = await settingsRes.json();
         const s = sData?.settings;
         if (s?.whatsappPhone) setWhatsappInput(formatPhoneInput(s.whatsappPhone));
+        if (
+          s?.bookingMode === "direct_confirm" ||
+          s?.bookingMode === "whatsapp_manual"
+        ) {
+          setBookingMode(s.bookingMode);
+        }
         if (s?.messageTemplates) {
           setTemplates({
             ...DEFAULT_MESSAGE_TEMPLATES,
@@ -133,7 +156,103 @@ export function AdminAccessTab({
     } finally {
       setLoading(false);
     }
-  }, [getAuthHeaders]);
+  }, [getAuthHeaders, apiBase]);
+
+  async function handleChangeBookingMode(nextMode: BookingMode) {
+    setBookingMode(nextMode);
+    setSavingBookingMode(true);
+    setBookingModeSaved(false);
+    try {
+      const headers = await getAuthHeaders();
+      const res = await fetch(`${apiBase}/settings`, {
+        method: "PUT",
+        headers: { ...headers, "Content-Type": "application/json" },
+        body: JSON.stringify({ bookingMode: nextMode }),
+      });
+      if (res.ok) {
+        setBookingModeSaved(true);
+        setTimeout(() => setBookingModeSaved(false), 2500);
+      }
+    } finally {
+      setSavingBookingMode(false);
+    }
+  }
+
+  async function handleLogoFileChange(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setSavingLogo(true);
+    setLogoSaved(false);
+    setErrorMsg("");
+    try {
+      const b64 = await new Promise<string>((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onerror = () => reject(new Error("Erro ao ler imagem."));
+        reader.onload = () => {
+          const img = new Image();
+          img.onerror = () => reject(new Error("Imagem inválida."));
+          img.onload = () => {
+            const maxSide = 512;
+            let { width, height } = img;
+            if (width > maxSide || height > maxSide) {
+              if (width >= height) {
+                height = Math.round((height * maxSide) / width);
+                width = maxSide;
+              } else {
+                width = Math.round((width * maxSide) / height);
+                height = maxSide;
+              }
+            }
+            const canvas = document.createElement("canvas");
+            canvas.width = width;
+            canvas.height = height;
+            const ctx = canvas.getContext("2d");
+            if (!ctx) return reject(new Error("Erro ao processar imagem."));
+            ctx.drawImage(img, 0, 0, width, height);
+            resolve(canvas.toDataURL("image/jpeg", 0.85));
+          };
+          img.src = String(reader.result);
+        };
+        reader.readAsDataURL(file);
+      });
+
+      const headers = await getAuthHeaders();
+      const res = await fetch(`${apiBase}/admin/branding`, {
+        method: "PUT",
+        headers: { ...headers, "Content-Type": "application/json" },
+        body: JSON.stringify({ logoUrl: b64 }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Erro ao salvar logo.");
+      setLogoUrl(b64);
+      setLogoSaved(true);
+      setTimeout(() => setLogoSaved(false), 2500);
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : "Erro ao enviar logo.");
+    } finally {
+      setSavingLogo(false);
+      e.target.value = "";
+    }
+  }
+
+  async function handleRemoveLogo() {
+    setSavingLogo(true);
+    try {
+      const headers = await getAuthHeaders();
+      const res = await fetch(`${apiBase}/admin/branding`, {
+        method: "PUT",
+        headers: { ...headers, "Content-Type": "application/json" },
+        body: JSON.stringify({ logoUrl: "" }),
+      });
+      if (res.ok) {
+        setLogoUrl("");
+        setLogoSaved(true);
+        setTimeout(() => setLogoSaved(false), 2500);
+      }
+    } finally {
+      setSavingLogo(false);
+    }
+  }
 
   useEffect(() => {
     load();
@@ -151,7 +270,13 @@ export function AdminAccessTab({
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "Erro ao salvar acessos.");
-      setEmails(data.emails ?? []);
+      setEmails(
+        Array.isArray(data.admins)
+          ? data.admins
+          : Array.isArray(data.emails)
+            ? data.emails
+            : []
+      );
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : "Erro ao salvar.");
     } finally {
@@ -871,16 +996,135 @@ export function AdminAccessTab({
             </div>
           </div>
 
-          {/* Liberação de Login */}
+          {/* Modo de Agendamento da Barbearia */}
+          <div className="rounded-2xl border border-zinc-800 bg-zinc-950 p-4 space-y-3">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <Clock className="w-4 h-4 text-orange-400" />
+                <h3 className="text-sm font-bold text-white">
+                  Fluxo de Agendamento dos Clientes
+                </h3>
+              </div>
+              {bookingModeSaved && (
+                <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-400">
+                  <Check className="w-3.5 h-3.5" />
+                  Salvo
+                </span>
+              )}
+            </div>
+            <p className="text-xs text-zinc-400">
+              Escolha como os agendamentos feitos na sua página chegam até você:
+            </p>
+            <div className="grid grid-cols-1 gap-2.5">
+              {BOOKING_MODE_OPTIONS.map((opt) => {
+                const selected = bookingMode === opt.value;
+                return (
+                  <button
+                    key={opt.value}
+                    type="button"
+                    disabled={savingBookingMode}
+                    onClick={() => handleChangeBookingMode(opt.value)}
+                    className={`text-left rounded-xl border p-3.5 transition cursor-pointer ${
+                      selected
+                        ? "border-orange-500 bg-orange-500/10"
+                        : "border-zinc-800 bg-zinc-900/60 hover:border-zinc-700"
+                    }`}
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-xs font-bold text-white">
+                        {opt.title}
+                      </span>
+                      <span
+                        className={`text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full ${
+                          selected
+                            ? "bg-orange-500 text-zinc-950"
+                            : "bg-zinc-800 text-zinc-400"
+                        }`}
+                      >
+                        {opt.badge}
+                      </span>
+                    </div>
+                    <p className="text-[11px] text-zinc-400 mt-1 leading-relaxed">
+                      {opt.description}
+                    </p>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* Logo da Barbearia */}
+          <div className="rounded-2xl border border-zinc-800 bg-zinc-950 p-4 space-y-3">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <Upload className="w-4 h-4 text-orange-400" />
+                <h3 className="text-sm font-bold text-white">
+                  Logo da Barbearia
+                </h3>
+              </div>
+              {logoSaved && (
+                <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-400">
+                  <Check className="w-3.5 h-3.5" />
+                  Atualizada!
+                </span>
+              )}
+            </div>
+            <p className="text-xs text-zinc-400">
+              Personalize a identidade visual exibida no topo do site, na página de agendamento e no rodapé.
+            </p>
+            <div className="flex items-center gap-4">
+              <div className="w-16 h-16 rounded-2xl border border-zinc-800 bg-zinc-900 overflow-hidden flex items-center justify-center shrink-0">
+                {logoUrl ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img
+                    src={logoUrl}
+                    alt={barbershopName}
+                    className="w-full h-full object-cover"
+                  />
+                ) : (
+                  <span className="text-[10px] text-zinc-500">Sem logo</span>
+                )}
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <label className="inline-flex items-center gap-1.5 rounded-xl bg-orange-500 px-3.5 py-2 text-xs font-bold text-zinc-950 hover:bg-orange-400 transition cursor-pointer">
+                  {savingLogo ? (
+                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                  ) : (
+                    <Upload className="w-3.5 h-3.5" />
+                  )}
+                  Enviar Nova Logo
+                  <input
+                    type="file"
+                    accept="image/*"
+                    disabled={savingLogo}
+                    onChange={handleLogoFileChange}
+                    className="hidden"
+                  />
+                </label>
+                {logoUrl && (
+                  <button
+                    type="button"
+                    disabled={savingLogo}
+                    onClick={handleRemoveLogo}
+                    className="rounded-xl border border-zinc-700 px-3 py-2 text-xs text-red-400 hover:border-red-500/50 cursor-pointer"
+                  >
+                    Remover
+                  </button>
+                )}
+              </div>
+            </div>
+          </div>
+
+          {/* Equipe e Funcionários Autorizados */}
           <div className="rounded-2xl border border-zinc-800 bg-zinc-950 p-4 space-y-4">
             <div className="flex items-center gap-2">
               <ShieldCheck className="w-4 h-4 text-orange-400" />
               <h3 className="text-sm font-bold text-white">
-                Liberação de Login (/admin)
+                Equipe e Funcionários Autorizados (/{slug}/admin)
               </h3>
             </div>
             <p className="text-xs text-zinc-400">
-              Apenas contas Google listadas abaixo podem acessar este painel.
+              Libere os e-mails Google dos seus barbeiros e funcionários para acessarem o painel apenas desta barbearia.
             </p>
 
             <form onSubmit={handleAddEmail} className="flex gap-2">

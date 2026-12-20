@@ -29,6 +29,30 @@ export interface PaymentMethodConfig {
   feePercent: number; // ex: 0, 0.37, 1.99, 3.99
 }
 
+export type BookingMode = "direct_confirm" | "whatsapp_manual";
+
+export const BOOKING_MODE_OPTIONS: ReadonlyArray<{
+  value: BookingMode;
+  title: string;
+  badge: string;
+  description: string;
+}> = [
+  {
+    value: "direct_confirm",
+    title: "Agendamento Direto com Aprovação",
+    badge: "Salva na Agenda",
+    description:
+      "O cliente escolhe o horário no site e o pedido entra direto na sua agenda como pendente para a barbearia aprovar ou recusar com 1 clique.",
+  },
+  {
+    value: "whatsapp_manual",
+    title: "Solicitação via WhatsApp (Agenda Manual)",
+    badge: "Via WhatsApp",
+    description:
+      "O cliente escolhe o horário no site e envia a mensagem formatada no WhatsApp; a barbearia cola no painel para confirmar e bloquear o horário.",
+  },
+];
+
 export const SAAS_INFO = {
   name: "BarberFlow",
   tagline: "Gestão inteligente, agendamento via WhatsApp e dashboard financeiro para barbearias.",

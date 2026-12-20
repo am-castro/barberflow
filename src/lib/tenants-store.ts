@@ -106,7 +106,7 @@ export function buildDemoTenantRecord(): TenantRecord {
     address: BARBERSHOP_INFO.address,
     addressShort: BARBERSHOP_INFO.addressShort,
     mapsUrl: BARBERSHOP_INFO.mapsUrl,
-    logoUrl: "",
+    logoUrl: "/logo-prime-club.jpg",
     accentColor: "#F97316",
     plan: "profissional",
     active: true,

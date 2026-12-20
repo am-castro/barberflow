@@ -35,6 +35,11 @@ export async function PUT(
       blockedDates: body.blockedDates,
       whatsappPhone:
         typeof body.whatsappPhone === "string" ? body.whatsappPhone : undefined,
+      bookingMode:
+        body.bookingMode === "direct_confirm" ||
+        body.bookingMode === "whatsapp_manual"
+          ? body.bookingMode
+          : undefined,
       inactiveAlertMonths:
         body.inactiveAlertMonths !== undefined
           ? Number(body.inactiveAlertMonths)

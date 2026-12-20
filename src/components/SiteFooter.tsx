@@ -27,15 +27,24 @@ export function SiteFooter({ tenant }: { tenant?: TenantPublicInfo }) {
         <div className="flex flex-col md:flex-row items-center md:items-start justify-between gap-6">
           <div className="flex flex-col sm:flex-row items-center sm:items-start gap-4 text-center sm:text-left">
             <div className="w-14 h-14 rounded-xl overflow-hidden border border-orange-500/30 bg-zinc-900 flex items-center justify-center shrink-0">
-              {tenant?.logoUrl ? (
+              {tenant ? (
+                tenant.logoUrl ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img
+                    src={tenant.logoUrl}
+                    alt={tenant.name}
+                    className="w-full h-full object-cover"
+                  />
+                ) : (
+                  <Scissors className="w-7 h-7 text-orange-400" />
+                )
+              ) : (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img
-                  src={tenant.logoUrl}
-                  alt={tenant.name}
+                  src="/logo-barberflow.jpg"
+                  alt={SAAS_INFO.name}
                   className="w-full h-full object-cover"
                 />
-              ) : (
-                <Scissors className="w-7 h-7 text-orange-400" />
               )}
             </div>
             <div className="space-y-1">

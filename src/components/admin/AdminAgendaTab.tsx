@@ -408,6 +408,42 @@ export function AdminAgendaTab({
     }
   }
 
+  async function handleApprove(appt: AppointmentRecord) {
+    try {
+      const headers = await getAuthHeaders();
+      const res = await fetch(`${apiBase}/admin/appointments/${appt.id}`, {
+        method: "PATCH",
+        headers: { ...headers, "Content-Type": "application/json" },
+        body: JSON.stringify({ status: "confirmed" }),
+      });
+      if (res.ok) loadData();
+    } catch {
+      // ignore
+    }
+  }
+
+  async function handleReject(appt: AppointmentRecord) {
+    const reason = window.prompt(
+      "Motivo da recusa (opcional — será exibido ao cliente):",
+      ""
+    );
+    if (reason === null) return;
+    try {
+      const headers = await getAuthHeaders();
+      const res = await fetch(`${apiBase}/admin/appointments/${appt.id}`, {
+        method: "PATCH",
+        headers: { ...headers, "Content-Type": "application/json" },
+        body: JSON.stringify({
+          status: "rejected",
+          rejectionReason: reason.trim(),
+        }),
+      });
+      if (res.ok) loadData();
+    } catch {
+      // ignore
+    }
+  }
+
   async function handleToggleStatus(appt: AppointmentRecord) {
     const nextStatus = appt.status === "confirmed" ? "cancelled" : "confirmed";
     try {
@@ -767,6 +803,7 @@ export function AdminAgendaTab({
         <div className="space-y-3">
           {filtered.map((appt) => {
             const isConfirmed = appt.status === "confirmed";
+            const isPending = appt.status === "pending";
             const waDigits = appt.phone.replace(/\D/g, "");
             const waUrl = `https://wa.me/55${waDigits}?text=${encodeURIComponent(
               renderMessageTemplate(templates.appointmentConfirm, {
@@ -785,9 +822,11 @@ export function AdminAgendaTab({
               <div
                 key={appt.id}
                 className={`rounded-2xl border bg-zinc-950/90 p-4 space-y-3 ${
-                  isConfirmed
-                    ? "border-zinc-800"
-                    : "border-red-500/30 opacity-75"
+                  isPending
+                    ? "border-amber-500/50 bg-amber-500/5"
+                    : isConfirmed
+                      ? "border-zinc-800"
+                      : "border-red-500/30 opacity-75"
                 }`}
               >
                 <div className="flex items-start justify-between gap-2">
@@ -795,12 +834,20 @@ export function AdminAgendaTab({
                     <div className="flex flex-wrap items-center gap-1.5">
                       <span
                         className={`inline-flex px-2 py-0.5 rounded-full text-[10px] font-bold uppercase ${
-                          isConfirmed
-                            ? "bg-emerald-500/15 text-emerald-400"
-                            : "bg-red-500/15 text-red-300"
+                          isPending
+                            ? "bg-amber-500/20 text-amber-300 border border-amber-500/40"
+                            : isConfirmed
+                              ? "bg-emerald-500/15 text-emerald-400"
+                              : "bg-red-500/15 text-red-300"
                         }`}
                       >
-                        {isConfirmed ? "Confirmado" : "Cancelado"}
+                        {isPending
+                          ? "Aguardando Aprovação"
+                          : isConfirmed
+                            ? "Confirmado"
+                            : appt.status === "rejected"
+                              ? "Recusado"
+                              : "Cancelado"}
                       </span>
                       {isConfirmed && (
                         <span
@@ -891,6 +938,26 @@ export function AdminAgendaTab({
                 })()}
 
                 <div className="flex flex-wrap items-center gap-2 pt-1">
+                  {isPending && (
+                    <>
+                      <button
+                        type="button"
+                        onClick={() => handleApprove(appt)}
+                        className="inline-flex items-center gap-1 rounded-lg bg-emerald-500 px-3 py-1.5 text-xs font-extrabold text-zinc-950 hover:bg-emerald-400 transition cursor-pointer"
+                      >
+                        <Check className="w-3.5 h-3.5" />
+                        Aprovar
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleReject(appt)}
+                        className="inline-flex items-center gap-1 rounded-lg border border-red-500/40 bg-red-500/10 px-3 py-1.5 text-xs font-bold text-red-300 hover:bg-red-500/20 transition cursor-pointer"
+                      >
+                        <X className="w-3.5 h-3.5" />
+                        Recusar
+                      </button>
+                    </>
+                  )}
                   {isConfirmed && (
                     <button
                       type="button"

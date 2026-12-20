@@ -82,8 +82,13 @@ export default function SaaSLandingPage() {
       <header className="sticky top-0 z-40 border-b border-zinc-800/80 bg-zinc-950/85 backdrop-blur-md">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
           <Link href="/#inicio" className="flex items-center gap-2.5 group">
-            <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-orange-500 to-orange-600 text-zinc-950 flex items-center justify-center shadow-lg shadow-orange-950/50">
-              <Scissors className="w-5 h-5" />
+            <div className="w-10 h-10 rounded-xl overflow-hidden border border-orange-500/40 bg-black flex items-center justify-center shadow-lg shadow-orange-950/50">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src="/logo-barberflow.jpg"
+                alt={SAAS_INFO.name}
+                className="w-full h-full object-cover"
+              />
             </div>
             <div>
               <span className="font-display text-xl uppercase tracking-wider text-white block leading-none">
@@ -192,8 +197,13 @@ export default function SaaSLandingPage() {
                 <div className="rounded-3xl border border-zinc-800 bg-zinc-950/90 p-6 shadow-2xl shadow-black/60 space-y-5">
                   <div className="flex items-center justify-between border-b border-zinc-800 pb-4">
                     <div className="flex items-center gap-2.5">
-                      <div className="w-10 h-10 rounded-xl bg-orange-500/15 border border-orange-500/35 flex items-center justify-center text-orange-400">
-                        <Smartphone className="w-5 h-5" />
+                      <div className="w-11 h-11 rounded-xl overflow-hidden border border-orange-500/40 bg-black shrink-0">
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img
+                          src="/logo-prime-club.jpg"
+                          alt="Barbearia Prime Club"
+                          className="w-full h-full object-cover"
+                        />
                       </div>
                       <div>
                         <p className="text-sm font-bold text-white">

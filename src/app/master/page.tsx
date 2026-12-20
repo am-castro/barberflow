@@ -507,9 +507,14 @@ export default function MasterAdminPage() {
           <div className="flex items-center gap-3">
             <Link
               href="/"
-              className="w-9 h-9 rounded-xl bg-orange-500 text-zinc-950 flex items-center justify-center shrink-0"
+              className="w-9 h-9 rounded-xl overflow-hidden border border-orange-500/40 bg-black flex items-center justify-center shrink-0"
             >
-              <Scissors className="w-5 h-5" />
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src="/logo-barberflow.jpg"
+                alt={SAAS_INFO.name}
+                className="w-full h-full object-cover"
+              />
             </Link>
             <div>
               <h1 className="font-display text-lg uppercase tracking-wide text-white leading-none">

@@ -20,8 +20,11 @@ import {
 import {
   formatPriceBRL,
   type BarberProfile,
+  type BookingMode,
   type ServiceItem,
 } from "@/config/barbershop";
+import type { AppointmentRecord } from "@/lib/appointments-store";
+import { CalendarButtons } from "@/components/CalendarButtons";
 import type { TenantPublicInfo } from "@/components/AppShell";
 import {
   formatPhoneInput,
@@ -70,6 +73,10 @@ export function BookingFlow({
   const [barbershopWhatsapp, setBarbershopWhatsapp] = useState<string>(
     tenant.whatsappPhone || ""
   );
+  const [bookingMode, setBookingMode] = useState<BookingMode>("direct_confirm");
+  const [submitting, setSubmitting] = useState<boolean>(false);
+  const [savedAppointment, setSavedAppointment] =
+    useState<AppointmentRecord | null>(null);
 
   const hasServices = services.length > 0;
   const hasBarbers = activeBarbers.length > 0;
@@ -186,6 +193,12 @@ export function BookingFlow({
           setUpcomingDates(getUpcomingOpenDates(21, setData?.settings));
           if (typeof setData?.settings?.whatsappPhone === "string") {
             setBarbershopWhatsapp(setData.settings.whatsappPhone);
+          }
+          if (
+            setData?.settings?.bookingMode === "whatsapp_manual" ||
+            setData?.settings?.bookingMode === "direct_confirm"
+          ) {
+            setBookingMode(setData.settings.bookingMode);
           }
         } else {
           setUpcomingDates(getUpcomingOpenDates(21));
@@ -341,7 +354,7 @@ export function BookingFlow({
     }, 60);
   }
 
-  function handleSubmit(e: React.FormEvent) {
+  async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setErrorMsg("");
 
@@ -378,6 +391,12 @@ export function BookingFlow({
           ? "Qualquer disponível"
           : activeBarbers.find((b) => b.id === selectedBarberId)?.name;
 
+    const resolvedBarberId = !hasBarbers
+      ? "geral"
+      : hasSingleBarber
+        ? activeBarbers[0].id
+        : selectedBarberId || "any";
+
     const message = buildWhatsAppBookingMessage({
       barbershopName: tenant.name,
       customerName: customerName.trim(),
@@ -391,6 +410,55 @@ export function BookingFlow({
 
     const whatsappUrl = buildWhatsAppUrl(barbershopWhatsapp, message);
 
+    if (bookingMode === "direct_confirm") {
+      setSubmitting(true);
+      try {
+        const res = await fetch(
+          `/api/t/${encodeURIComponent(tenant.slug)}/appointments`,
+          {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              phone: normalized,
+              customerName: customerName.trim(),
+              serviceId: selectedService?.id ?? "geral",
+              barberId: resolvedBarberId,
+              date: selectedDate,
+              startTime: selectedTime,
+              notes: notes.trim(),
+            }),
+          }
+        );
+        const data = await res.json();
+        if (!res.ok) {
+          throw new Error(
+            data.error || "Não foi possível salvar o agendamento."
+          );
+        }
+        setSavedAppointment(data.appointment as AppointmentRecord);
+        setPreparedRequest({
+          message,
+          whatsappUrl,
+          customerName: customerName.trim(),
+          phone: normalized,
+          serviceName: selectedService?.name,
+          barberName: chosenBarberName,
+          date: selectedDate,
+          startTime: selectedTime,
+        });
+      } catch (err) {
+        setErrorMsg(
+          err instanceof Error
+            ? err.message
+            : "Erro ao solicitar agendamento."
+        );
+      } finally {
+        setSubmitting(false);
+      }
+      return;
+    }
+
+    setSavedAppointment(null);
     setPreparedRequest({
       message,
       whatsappUrl,
@@ -402,7 +470,7 @@ export function BookingFlow({
       startTime: selectedTime,
     });
 
-    // Abre o WhatsApp imediatamente com a mensagem padronizada
+    // Modo WhatsApp manual: abre o WhatsApp imediatamente com a mensagem padronizada
     window.open(whatsappUrl, "_blank", "noopener,noreferrer");
   }
 
@@ -419,6 +487,7 @@ export function BookingFlow({
 
   function handleReset() {
     setPreparedRequest(null);
+    setSavedAppointment(null);
     setSelectedService(null);
     if (!hasSingleBarber) setSelectedBarberId("");
     setSelectedDate("");
@@ -452,51 +521,108 @@ export function BookingFlow({
             <h2 className="font-display text-2xl sm:text-3xl uppercase tracking-wide text-white">
               Agendamento Solicitado!
             </h2>
-            <p className="text-xs sm:text-sm text-zinc-400 mt-1">
-              Envie a mensagem abaixo no WhatsApp da {tenant.name}. Assim que a barbearia confirmar e cadastrar seu horário, ele aparecerá em{" "}
-              <strong className="text-zinc-200">Meus Agendamentos</strong>.
-            </p>
+            {savedAppointment ? (
+              <p className="text-xs sm:text-sm text-zinc-400 mt-1">
+                Seu pedido já foi registrado na agenda da{" "}
+                <strong className="text-zinc-200">{tenant.name}</strong> e está{" "}
+                <strong className="text-amber-300">aguardando confirmação</strong>.
+                Você pode acompanhar em{" "}
+                <strong className="text-zinc-200">Meus Agendamentos</strong>.
+              </p>
+            ) : (
+              <p className="text-xs sm:text-sm text-zinc-400 mt-1">
+                Envie a mensagem abaixo no WhatsApp da {tenant.name}. Assim que a barbearia confirmar e cadastrar seu horário, ele aparecerá em{" "}
+                <strong className="text-zinc-200">Meus Agendamentos</strong>.
+              </p>
+            )}
           </div>
         </div>
 
-        <div className="rounded-xl border border-zinc-800 bg-zinc-900/80 p-4 space-y-2">
-          <div className="flex items-center justify-between gap-2">
-            <span className="text-[11px] font-semibold uppercase tracking-wider text-orange-400">
-              Mensagem formatada para o WhatsApp
-            </span>
-            <button
-              type="button"
-              onClick={handleCopyMessage}
-              className="inline-flex items-center gap-1.5 text-xs text-zinc-300 hover:text-orange-400 transition cursor-pointer"
+        {savedAppointment ? (
+          <div className="space-y-4">
+            <div className="rounded-xl border border-zinc-800 bg-zinc-900/80 p-4 space-y-2 text-xs text-zinc-300">
+              <div className="flex items-center justify-between">
+                <span className="text-zinc-400">Serviço</span>
+                <span className="font-bold text-white">
+                  {savedAppointment.serviceName}
+                </span>
+              </div>
+              <div className="flex items-center justify-between">
+                <span className="text-zinc-400">Profissional</span>
+                <span className="font-semibold text-white">
+                  {savedAppointment.barberName}
+                </span>
+              </div>
+              <div className="flex items-center justify-between">
+                <span className="text-zinc-400">Data e Horário</span>
+                <span className="font-semibold text-orange-400">
+                  {formatDateBR(savedAppointment.date)} •{" "}
+                  {savedAppointment.startTime} às {savedAppointment.endTime}
+                </span>
+              </div>
+            </div>
+
+            <CalendarButtons
+              appointment={{
+                ...savedAppointment,
+                barbershopName: tenant.name,
+                barbershopAddress: tenant.address,
+              }}
+            />
+
+            <a
+              href={preparedRequest.whatsappUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="w-full inline-flex items-center justify-center gap-2 rounded-xl border border-emerald-500/40 bg-emerald-500/10 px-5 py-3 text-xs font-bold text-emerald-300 hover:bg-emerald-500/20 transition"
             >
-              {copied ? (
-                <>
-                  <Check className="w-3.5 h-3.5 text-emerald-400" />
-                  <span className="text-emerald-400">Copiada!</span>
-                </>
-              ) : (
-                <>
-                  <Copy className="w-3.5 h-3.5" />
-                  <span>Copiar</span>
-                </>
-              )}
-            </button>
+              <MessageCircle className="w-4 h-4" />
+              Enviar também no WhatsApp (opcional)
+              <ExternalLink className="w-3.5 h-3.5" />
+            </a>
           </div>
-          <pre className="text-xs text-zinc-200 whitespace-pre-wrap font-sans leading-relaxed bg-zinc-950/70 rounded-lg p-3 border border-zinc-800/80">
-            {preparedRequest.message}
-          </pre>
-        </div>
+        ) : (
+          <>
+            <div className="rounded-xl border border-zinc-800 bg-zinc-900/80 p-4 space-y-2">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-[11px] font-semibold uppercase tracking-wider text-orange-400">
+                  Mensagem formatada para o WhatsApp
+                </span>
+                <button
+                  type="button"
+                  onClick={handleCopyMessage}
+                  className="inline-flex items-center gap-1.5 text-xs text-zinc-300 hover:text-orange-400 transition cursor-pointer"
+                >
+                  {copied ? (
+                    <>
+                      <Check className="w-3.5 h-3.5 text-emerald-400" />
+                      <span className="text-emerald-400">Copiada!</span>
+                    </>
+                  ) : (
+                    <>
+                      <Copy className="w-3.5 h-3.5" />
+                      <span>Copiar</span>
+                    </>
+                  )}
+                </button>
+              </div>
+              <pre className="text-xs text-zinc-200 whitespace-pre-wrap font-sans leading-relaxed bg-zinc-950/70 rounded-lg p-3 border border-zinc-800/80">
+                {preparedRequest.message}
+              </pre>
+            </div>
 
-        <a
-          href={preparedRequest.whatsappUrl}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-[#25D366] px-6 py-3.5 text-sm font-bold text-zinc-950 hover:brightness-110 active:scale-[0.99] transition shadow-lg shadow-emerald-950/40"
-        >
-          <MessageCircle className="w-5 h-5" />
-          Abrir WhatsApp e Enviar Solicitação
-          <ExternalLink className="w-4 h-4" />
-        </a>
+            <a
+              href={preparedRequest.whatsappUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-[#25D366] px-6 py-3.5 text-sm font-bold text-zinc-950 hover:brightness-110 active:scale-[0.99] transition shadow-lg shadow-emerald-950/40"
+            >
+              <MessageCircle className="w-5 h-5" />
+              Abrir WhatsApp e Enviar Solicitação
+              <ExternalLink className="w-4 h-4" />
+            </a>
+          </>
+        )}
 
         <div className="pt-1 flex flex-col sm:flex-row gap-2.5">
           {onGoToMyAppointments && (
@@ -910,10 +1036,23 @@ export function BookingFlow({
 
             <button
               type="submit"
-              className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#25D366] px-6 py-3.5 text-sm font-bold text-zinc-950 hover:brightness-110 active:scale-[0.99] transition cursor-pointer shadow-lg shadow-emerald-950/40"
+              disabled={submitting}
+              className={`inline-flex items-center justify-center gap-2 rounded-xl px-6 py-3.5 text-sm font-bold text-zinc-950 hover:brightness-110 active:scale-[0.99] transition cursor-pointer disabled:opacity-60 ${
+                bookingMode === "direct_confirm"
+                  ? "bg-orange-500 shadow-lg shadow-orange-950/40"
+                  : "bg-[#25D366] shadow-lg shadow-emerald-950/40"
+              }`}
             >
-              <MessageCircle className="w-4 h-4" />
-              Solicitar no WhatsApp
+              {submitting ? (
+                <Loader2 className="w-4 h-4 animate-spin" />
+              ) : bookingMode === "direct_confirm" ? (
+                <CheckCircle2 className="w-4 h-4" />
+              ) : (
+                <MessageCircle className="w-4 h-4" />
+              )}
+              {bookingMode === "direct_confirm"
+                ? "Solicitar Agendamento"
+                : "Solicitar no WhatsApp"}
             </button>
           </div>
         </section>
