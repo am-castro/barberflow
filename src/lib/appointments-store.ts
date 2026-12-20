@@ -76,6 +76,7 @@ export interface AdminUpdateAppointmentInput {
   date?: string;
   startTime?: string;
   durationMinutes?: number;
+  serviceIds?: string[];
   status?: AppointmentStatus;
   paid?: boolean;
   paymentMethodId?: string;
@@ -515,8 +516,33 @@ export async function adminUpdateAppointment(
     feePercent: existingFeePct,
     feeCents: existingFeeCents,
     netCents: existingNetCents,
+    serviceIds: existingServiceIds,
+    serviceNames: existingServiceNames,
     ...restExisting
   } = existing;
+
+  let nextServiceId = existing.serviceId;
+  let nextServiceName = existing.serviceName;
+  let nextPriceCents = existing.priceCents || 0;
+  let nextServiceIds = existingServiceIds;
+  let nextServiceNames = existingServiceNames;
+  let serviceChanged = false;
+
+  if (Array.isArray(updates.serviceIds) && updates.serviceIds.length > 0) {
+    const catalog = await getCatalog(slug);
+    const matched = updates.serviceIds
+      .map((sid) => catalog.services.find((s) => s.id === sid))
+      .filter((s): s is NonNullable<typeof s> => Boolean(s));
+    if (matched.length > 0) {
+      nextServiceId = matched.map((s) => s.id).join("+");
+      nextServiceName = matched.map((s) => s.name).join(" + ");
+      nextPriceCents = matched.reduce((sum, s) => sum + (s.priceCents || 0), 0);
+      nextServiceIds = matched.length > 1 ? matched.map((s) => s.id) : undefined;
+      nextServiceNames =
+        matched.length > 1 ? matched.map((s) => s.name) : undefined;
+      serviceChanged = true;
+    }
+  }
 
   let paidFields: Partial<AppointmentRecord> = {};
   if (nextPaid) {
@@ -524,6 +550,7 @@ export async function adminUpdateAppointment(
       updates.paid === true ||
       updates.feePercent !== undefined ||
       updates.paymentMethodName !== undefined;
+    const recalcAmounts = hasIncoming || serviceChanged;
     const rawFee = hasIncoming
       ? Number(updates.feePercent ?? 0)
       : Number(existingFeePct ?? 0);
@@ -531,13 +558,12 @@ export async function adminUpdateAppointment(
       Number.isFinite(rawFee) && rawFee >= 0 && rawFee <= 100
         ? Math.round(rawFee * 10000) / 10000
         : 0;
-    const feeCents = hasIncoming
-      ? Math.round((existing.priceCents || 0) * (feePercent / 100))
-      : existingFeeCents ??
-        Math.round((existing.priceCents || 0) * (feePercent / 100));
-    const netCents = hasIncoming
-      ? Math.max(0, (existing.priceCents || 0) - feeCents)
-      : existingNetCents ?? Math.max(0, (existing.priceCents || 0) - feeCents);
+    const feeCents = recalcAmounts
+      ? Math.round(nextPriceCents * (feePercent / 100))
+      : existingFeeCents ?? Math.round(nextPriceCents * (feePercent / 100));
+    const netCents = recalcAmounts
+      ? Math.max(0, nextPriceCents - feeCents)
+      : existingNetCents ?? Math.max(0, nextPriceCents - feeCents);
 
     const pmId = hasIncoming
       ? (updates.paymentMethodId ?? "").trim()
@@ -558,6 +584,11 @@ export async function adminUpdateAppointment(
 
   const updated: AppointmentRecord = {
     ...restExisting,
+    serviceId: nextServiceId,
+    serviceName: nextServiceName,
+    priceCents: nextPriceCents,
+    ...(nextServiceIds ? { serviceIds: nextServiceIds } : {}),
+    ...(nextServiceNames ? { serviceNames: nextServiceNames } : {}),
     date: nextDate,
     startTime: nextStartTime,
     endTime: nextEndTime,
