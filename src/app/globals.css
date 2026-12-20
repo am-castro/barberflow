@@ -205,3 +205,52 @@ html[data-theme="light"] textarea::placeholder {
 .animate-crown {
   animation: crownFloat 2.6s ease-in-out infinite;
 }
+
+@keyframes heroLogoFade {
+  0% {
+    opacity: 0;
+    transform: scale(0.92) translateY(12px);
+    filter: blur(6px);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+    filter: blur(0px);
+  }
+}
+
+@keyframes gentleFloat {
+  0%, 100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-8px);
+  }
+}
+
+@keyframes pulseGlow {
+  0%, 100% {
+    opacity: 0.35;
+  }
+  50% {
+    opacity: 0.65;
+  }
+}
+
+.animate-hero-logo-fade {
+  animation: heroLogoFade 1.5s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-gentle-float {
+  animation: gentleFloat 5.5s ease-in-out infinite;
+}
+
+.animate-pulse-glow {
+  animation: pulseGlow 4s ease-in-out infinite;
+}
+
+/* Light mode hero backdrop logo readability */
+html[data-theme="light"] .hero-backdrop-logo {
+  opacity: 0.14 !important;
+  mix-blend-mode: multiply;
+}

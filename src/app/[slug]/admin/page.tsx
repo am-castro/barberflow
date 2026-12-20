@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense, useCallback, useEffect, useState } from "react";
+import { Suspense, useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import {
@@ -9,6 +9,7 @@ import {
   signInWithPopup,
   signInWithRedirect,
   signOut,
+  type Auth,
   type User,
 } from "firebase/auth";
 import {
@@ -51,6 +52,7 @@ function TenantAdminContent() {
   const [firebaseUser, setFirebaseUser] = useState<User | null>(null);
   const [authReady, setAuthReady] = useState(false);
   const [signingIn, setSigningIn] = useState(false);
+  const authRef = useRef<Auth | null>(null);
 
   const [verifying, setVerifying] = useState(false);
   const [authorized, setAuthorized] = useState(false);
@@ -103,6 +105,7 @@ function TenantAdminContent() {
   useEffect(() => {
     let unsub: (() => void) | undefined;
     getClientAuth().then((auth) => {
+      authRef.current = auth;
       if (!auth) {
         setAuthReady(true);
         if (isDemoTenant) verifyAccess();
@@ -126,41 +129,45 @@ function TenantAdminContent() {
     };
   }, [verifyAccess, isDemoTenant]);
 
-  async function handleGoogleLogin(useRedirect = false) {
+  function handleGoogleLogin(useRedirect = false) {
+    const auth = authRef.current;
+    if (!auth) {
+      setAccessError("Autenticação ainda carregando. Tente novamente em 1 segundo.");
+      return;
+    }
     setSigningIn(true);
     setAccessError("");
-    try {
-      const auth = await getClientAuth();
-      if (!auth) throw new Error("Firebase Auth não configurado.");
-      const provider = createGoogleProvider();
-      if (useRedirect) {
-        await signInWithRedirect(auth, provider);
-        return;
-      }
-      try {
-        await signInWithPopup(auth, provider);
-      } catch (popupErr) {
+    const provider = createGoogleProvider();
+
+    if (useRedirect) {
+      signInWithRedirect(auth, provider).catch((err) => {
+        setAccessError(
+          err instanceof Error ? err.message : "Erro ao redirecionar para o Google."
+        );
+        setSigningIn(false);
+      });
+      return;
+    }
+
+    // Chamado sincronamente dentro do clique (sem await antes) para o navegador NUNCA bloquear o popup!
+    signInWithPopup(auth, provider)
+      .catch((popupErr) => {
         const code =
           typeof popupErr === "object" && popupErr && "code" in popupErr
             ? String((popupErr as { code?: string }).code)
             : "";
-        if (
-          code === "auth/popup-blocked" ||
-          code === "auth/operation-not-supported-in-this-environment" ||
-          code === "auth/cancelled-popup-request"
-        ) {
-          await signInWithRedirect(auth, provider);
+        if (code === "auth/popup-closed-by-user") {
           return;
         }
-        throw popupErr;
-      }
-    } catch (err) {
-      setAccessError(
-        err instanceof Error ? err.message : "Erro ao fazer login com Google."
-      );
-    } finally {
-      setSigningIn(false);
-    }
+        setAccessError(
+          popupErr instanceof Error
+            ? popupErr.message
+            : "Erro ao fazer login com Google."
+        );
+      })
+      .finally(() => {
+        setSigningIn(false);
+      });
   }
 
   async function handleLogout() {
