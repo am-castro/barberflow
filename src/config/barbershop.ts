@@ -59,7 +59,7 @@ export const SAAS_INFO = {
   demoSlug: "barbearia-prime",
   timezone: "America/Fortaleza",
   utcOffset: "-03:00",
-  contactWhatsapp: "85997464664",
+  contactWhatsapp: "85991462334",
 };
 
 export const DEVELOPER_INFO = {
