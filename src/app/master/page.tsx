@@ -216,7 +216,7 @@ export default function MasterAdminPage() {
       return;
     }
 
-    // Chamado sincronamente dentro do clique (sem await antes) para o navegador NUNCA bloquear o popup!
+    // Tenta popup sincronamente; se o navegador bloquear popup, faz fallback same-origin via redirect
     signInWithPopup(auth, provider)
       .catch((popupErr) => {
         const code =
@@ -224,6 +224,21 @@ export default function MasterAdminPage() {
             ? String((popupErr as { code?: string }).code)
             : "";
         if (code === "auth/popup-closed-by-user") {
+          return;
+        }
+        if (
+          code === "auth/popup-blocked" ||
+          code === "auth/operation-not-supported-in-this-environment" ||
+          code === "auth/cancelled-popup-request"
+        ) {
+          signInWithRedirect(auth, provider).catch((err) => {
+            setAccessError(
+              err instanceof Error
+                ? err.message
+                : "Falha ao redirecionar para o Google."
+            );
+            setSigningIn(false);
+          });
           return;
         }
         setAccessError(
