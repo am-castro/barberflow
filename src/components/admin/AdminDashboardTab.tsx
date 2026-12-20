@@ -30,6 +30,7 @@ import {
 } from "@/lib/message-templates";
 import { formatPhoneDisplay, formatPhoneInput } from "@/lib/phone";
 import { getFortalezaNow } from "@/lib/schedule";
+import { AdminBarberReportsSection } from "@/components/admin/AdminBarberReportsSection";
 
 interface AdminDashboardTabProps {
   slug: string;
@@ -200,6 +201,11 @@ export function AdminDashboardTab({
   const confirmedInPeriod = useMemo(
     () => periodAppointments.filter((a) => a.status === "confirmed"),
     [periodAppointments]
+  );
+
+  const allConfirmed = useMemo(
+    () => appointments.filter((a) => a.status === "confirmed"),
+    [appointments]
   );
 
   const cancelledInPeriod = useMemo(
@@ -1071,6 +1077,14 @@ export function AdminDashboardTab({
           </div>
         )}
       </section>
+
+      {/* Relatório completo por Barbeiro */}
+      <AdminBarberReportsSection
+        confirmedInPeriod={confirmedInPeriod}
+        allConfirmed={allConfirmed}
+        customersMap={customersMap}
+        periodLabel={periodLabel}
+      />
 
       {/* Modal Cadastrar / Editar Cliente */}
       {customerModal && (
