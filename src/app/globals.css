@@ -73,16 +73,35 @@ html[data-theme="light"] .bg-\[\#0a0a0b\] {
 }
 
 /* Primary headings & white text become crisp ink unless inside solid dark/colored containers */
-html[data-theme="light"] .text-white {
+html[data-theme="light"] .text-white,
+html[data-theme="light"] .hover\:text-white:hover,
+html[data-theme="light"] .group:hover .group-hover\:text-white {
   color: #111114;
 }
 html[data-theme="light"] .bg-orange-500.text-white,
 html[data-theme="light"] .bg-red-600.text-white,
 html[data-theme="light"] .bg-emerald-500.text-white,
-html[data-theme="light"] .bg-\[\#25D366\],
+html[data-theme="light"] .hover\:bg-orange-500:hover,
+html[data-theme="light"] .group:hover .group-hover\:bg-orange-500,
 html[data-theme="light"] .bg-black .text-white,
 html[data-theme="light"] article .text-white {
   color: #ffffff !important;
+}
+
+/* Keep orange hover buttons rich and readable in light mode */
+html[data-theme="light"] .hover\:bg-orange-400:hover {
+  background-color: #c2410c !important;
+  color: #ffffff !important;
+}
+html[data-theme="light"] .hover\:bg-emerald-400:hover {
+  background-color: #047857 !important;
+  color: #ffffff !important;
+}
+html[data-theme="light"] .hover\:text-orange-300:hover,
+html[data-theme="light"] .hover\:text-orange-400:hover,
+html[data-theme="light"] .group:hover .group-hover\:text-orange-300,
+html[data-theme="light"] .group:hover .group-hover\:text-orange-400 {
+  color: #c2410c !important;
 }
 
 /* Keep WhatsApp green button text crisp dark/white */
