@@ -3,8 +3,10 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import {
+  getRedirectResult,
   onAuthStateChanged,
   signInWithPopup,
+  signInWithRedirect,
   signOut,
   type User,
 } from "firebase/auth";
@@ -174,6 +176,7 @@ export default function MasterAdminPage() {
         setAuthReady(true);
         return;
       }
+      getRedirectResult(auth).catch(() => {});
       unsub = onAuthStateChanged(auth, (user) => {
         setFirebaseUser(user);
         setAuthReady(true);
@@ -190,13 +193,34 @@ export default function MasterAdminPage() {
     };
   }, [loadTenants]);
 
-  async function handleGoogleLogin() {
+  async function handleGoogleLogin(useRedirect = false) {
     setSigningIn(true);
     setAccessError("");
     try {
       const auth = await getClientAuth();
       if (!auth) throw new Error("Firebase Auth não configurado.");
-      await signInWithPopup(auth, createGoogleProvider());
+      const provider = createGoogleProvider();
+      if (useRedirect) {
+        await signInWithRedirect(auth, provider);
+        return;
+      }
+      try {
+        await signInWithPopup(auth, provider);
+      } catch (popupErr) {
+        const code =
+          typeof popupErr === "object" && popupErr && "code" in popupErr
+            ? String((popupErr as { code?: string }).code)
+            : "";
+        if (
+          code === "auth/popup-blocked" ||
+          code === "auth/operation-not-supported-in-this-environment" ||
+          code === "auth/cancelled-popup-request"
+        ) {
+          await signInWithRedirect(auth, provider);
+          return;
+        }
+        throw popupErr;
+      }
     } catch (err) {
       setAccessError(
         err instanceof Error ? err.message : "Falha ao entrar com Google."
@@ -443,7 +467,7 @@ export default function MasterAdminPage() {
           )}
           <button
             type="button"
-            onClick={handleGoogleLogin}
+            onClick={() => handleGoogleLogin(false)}
             disabled={signingIn}
             className="w-full inline-flex items-center justify-center gap-2 rounded-2xl bg-orange-500 px-5 py-3.5 text-sm font-extrabold text-zinc-950 hover:bg-orange-400 transition cursor-pointer disabled:opacity-60"
           >
@@ -453,6 +477,14 @@ export default function MasterAdminPage() {
               <ShieldCheck className="w-4 h-4" />
             )}
             Entrar com Conta Google
+          </button>
+          <button
+            type="button"
+            onClick={() => handleGoogleLogin(true)}
+            disabled={signingIn}
+            className="w-full text-[11px] text-zinc-400 hover:text-orange-400 underline underline-offset-2 transition cursor-pointer"
+          >
+            Popup bloqueado? Entrar na mesma aba
           </button>
           <Link
             href="/"
