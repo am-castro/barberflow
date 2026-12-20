@@ -1,0 +1,59 @@
+import { NextRequest, NextResponse } from "next/server";
+import { AdminAuthError, verifyTenantAdminRequest } from "@/lib/admin-auth";
+import {
+  getScheduleSettings,
+  saveScheduleSettings,
+} from "@/lib/settings-store";
+
+export async function GET(
+  _request: NextRequest,
+  context: { params: Promise<{ slug: string }> }
+) {
+  try {
+    const { slug } = await context.params;
+    const settings = await getScheduleSettings(slug);
+    return NextResponse.json({ settings });
+  } catch {
+    return NextResponse.json(
+      { error: "Erro ao buscar configurações." },
+      { status: 500 }
+    );
+  }
+}
+
+export async function PUT(
+  request: NextRequest,
+  context: { params: Promise<{ slug: string }> }
+) {
+  try {
+    const { slug } = await context.params;
+    await verifyTenantAdminRequest(request, slug);
+    const body = await request.json();
+    const settings = await saveScheduleSettings(slug, {
+      openingHours: body.openingHours,
+      slotIntervalMinutes: body.slotIntervalMinutes,
+      blockedDates: body.blockedDates,
+      whatsappPhone:
+        typeof body.whatsappPhone === "string" ? body.whatsappPhone : undefined,
+      inactiveAlertMonths:
+        body.inactiveAlertMonths !== undefined
+          ? Number(body.inactiveAlertMonths)
+          : undefined,
+      messageTemplates:
+        body.messageTemplates && typeof body.messageTemplates === "object"
+          ? body.messageTemplates
+          : undefined,
+      paymentMethods: Array.isArray(body.paymentMethods)
+        ? body.paymentMethods
+        : undefined,
+    });
+    return NextResponse.json({ settings });
+  } catch (error) {
+    if (error instanceof AdminAuthError) {
+      return NextResponse.json({ error: error.message }, { status: error.status });
+    }
+    const message =
+      error instanceof Error ? error.message : "Erro ao salvar configurações.";
+    return NextResponse.json({ error: message }, { status: 400 });
+  }
+}

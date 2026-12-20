@@ -1,0 +1,42 @@
+import { NextRequest, NextResponse } from "next/server";
+import { AdminAuthError, verifyTenantAdminRequest } from "@/lib/admin-auth";
+import { getCatalog, saveCatalog } from "@/lib/catalog-store";
+
+export async function GET(
+  _request: NextRequest,
+  context: { params: Promise<{ slug: string }> }
+) {
+  try {
+    const { slug } = await context.params;
+    const catalog = await getCatalog(slug);
+    return NextResponse.json(catalog);
+  } catch {
+    return NextResponse.json(
+      { error: "Erro ao carregar catálogo." },
+      { status: 500 }
+    );
+  }
+}
+
+export async function PUT(
+  request: NextRequest,
+  context: { params: Promise<{ slug: string }> }
+) {
+  try {
+    const { slug } = await context.params;
+    await verifyTenantAdminRequest(request, slug);
+    const body = await request.json();
+    const catalog = await saveCatalog(slug, {
+      services: body.services,
+      barbers: body.barbers,
+    });
+    return NextResponse.json(catalog);
+  } catch (error) {
+    if (error instanceof AdminAuthError) {
+      return NextResponse.json({ error: error.message }, { status: error.status });
+    }
+    const message =
+      error instanceof Error ? error.message : "Erro ao salvar catálogo.";
+    return NextResponse.json({ error: message }, { status: 400 });
+  }
+}

@@ -1,0 +1,223 @@
+export interface ServiceItem {
+  id: string;
+  name: string;
+  description: string;
+  durationMinutes: number;
+  priceCents: number;
+  popular?: boolean;
+}
+
+export interface BarberProfile {
+  id: string;
+  name: string;
+  role: string;
+  bio: string;
+  active: boolean;
+}
+
+export interface DaySchedule {
+  dayOfWeek: number; // 0 = Domingo, 1 = Segunda, ..., 6 = Sábado
+  label: string;
+  shortLabel: string;
+  open: string | null; // "HH:MM"
+  close: string | null; // "HH:MM"
+}
+
+export interface PaymentMethodConfig {
+  id: string;
+  name: string;
+  feePercent: number; // ex: 0, 0.37, 1.99, 3.99
+}
+
+export const SAAS_INFO = {
+  name: "BarberFlow",
+  tagline: "Gestão inteligente, agendamento via WhatsApp e dashboard financeiro para barbearias.",
+  demoSlug: "barbearia-prime",
+  timezone: "America/Fortaleza",
+  utcOffset: "-03:00",
+  contactWhatsapp: "85997464664",
+};
+
+export const DEVELOPER_INFO = {
+  name: "Antonio Marcos Castro",
+  role: "Desenvolvedor Full Stack",
+  githubUrl: "https://github.com/am-castro",
+  githubHandle: "@am-castro",
+  linkedinUrl: "https://www.linkedin.com/in/antoniosoft/",
+  linkedinLabel: "LinkedIn",
+};
+
+export const SAAS_PLANS = [
+  {
+    id: "essencial",
+    name: "Essencial",
+    priceLabel: "R$ 49",
+    period: "/mês",
+    description: "Ideal para barbeiros autônomos e barbearias com 1 cadeira.",
+    highlight: false,
+    features: [
+      "Página exclusiva (site/sua-barbearia)",
+      "Agendamento sem login via WhatsApp",
+      "Bloqueio automático de horários ocupados",
+      "Painel PWA instalável no iPhone e Android",
+      "Parser automático de mensagens do WhatsApp",
+      "Cadastro de serviços, horários e galeria",
+    ],
+  },
+  {
+    id: "profissional",
+    name: "Profissional",
+    priceLabel: "R$ 89",
+    period: "/mês",
+    description: "O mais escolhido para barbearias que querem crescer e fidelizar.",
+    highlight: true,
+    badge: "Mais Popular",
+    features: [
+      "Tudo do plano Essencial + múltiplos barbeiros",
+      "Dashboard financeiro (Bruto, Líquido e Taxas)",
+      "Métodos de pagamento com taxas decimais (ex: 0,37%)",
+      "Ranking de clientes mais fiéis (apenas cortes pagos)",
+      "Base de clientes + aviso de clientes inativos (X meses)",
+      "Mensagens automáticas com macros ({client.name})",
+      "Backup JSON + Google Drive + Backup diário automático",
+    ],
+  },
+  {
+    id: "multi",
+    name: "Rede / Multi-Unidades",
+    priceLabel: "R$ 149",
+    period: "/mês",
+    description: "Para redes de barbearias ou franquias com várias unidades.",
+    highlight: false,
+    features: [
+      "Tudo do plano Profissional",
+      "Múltiplos administradores liberados por unidade",
+      "Suporte prioritário e implantação assistida",
+      "Personalização completa de marca e identidade visual",
+      "Relatórios avançados por período personalizado",
+    ],
+  },
+] as const;
+
+export const OPENING_HOURS: DaySchedule[] = [
+  { dayOfWeek: 1, label: "Segunda-feira", shortLabel: "Seg", open: "09:00", close: "19:00" },
+  { dayOfWeek: 2, label: "Terça-feira", shortLabel: "Ter", open: "09:00", close: "19:00" },
+  { dayOfWeek: 3, label: "Quarta-feira", shortLabel: "Qua", open: "09:00", close: "19:00" },
+  { dayOfWeek: 4, label: "Quinta-feira", shortLabel: "Qui", open: "09:00", close: "19:00" },
+  { dayOfWeek: 5, label: "Sexta-feira", shortLabel: "Sex", open: "09:00", close: "20:00" },
+  { dayOfWeek: 6, label: "Sábado", shortLabel: "Sáb", open: "09:00", close: "17:00" },
+  { dayOfWeek: 0, label: "Domingo", shortLabel: "Dom", open: null, close: null },
+];
+
+export const DEFAULT_PAYMENT_METHODS: PaymentMethodConfig[] = [
+  { id: "dinheiro", name: "Dinheiro", feePercent: 0 },
+  { id: "pix", name: "Pix", feePercent: 0.37 },
+  { id: "debito", name: "Débito", feePercent: 1.99 },
+  { id: "credito", name: "Crédito", feePercent: 3.99 },
+];
+
+export const GALLERY_CATEGORIES = [
+  "Fade",
+  "Barba",
+  "Clássico",
+  "Ambiente",
+] as const;
+
+export type GalleryCategory = (typeof GALLERY_CATEGORIES)[number];
+
+export const SERVICES: ServiceItem[] = [
+  {
+    id: "corte-fade",
+    name: "Corte Degradê / Fade",
+    description: "Do social clássico ao degradê navalhado com finalização premium.",
+    durationMinutes: 45,
+    priceCents: 4500,
+    popular: true,
+  },
+  {
+    id: "combo-corte-barba",
+    name: "Combo Corte + Barba",
+    description: "Corte sob medida + barba na navalha com toalha quente e pós-barba.",
+    durationMinutes: 60,
+    priceCents: 7000,
+    popular: true,
+  },
+  {
+    id: "barba-navalha",
+    name: "Barba na Navalha",
+    description: "Modelagem, alinhamento preciso, hidratação e óleo essencial.",
+    durationMinutes: 30,
+    priceCents: 3500,
+  },
+  {
+    id: "pezinho-sobrancelha",
+    name: "Pezinho & Sobrancelha",
+    description: "Acabamento nos contornos e design masculino na navalha.",
+    durationMinutes: 20,
+    priceCents: 2000,
+  },
+  {
+    id: "pigmentacao",
+    name: "Pigmentação de Barba/Cabelo",
+    description: "Cobertura natural para realçar linhas, volume e definição.",
+    durationMinutes: 30,
+    priceCents: 3000,
+  },
+  {
+    id: "corte-infantil",
+    name: "Corte Infantil",
+    description: "Atendimento paciente e estilo sob medida para os pequenos.",
+    durationMinutes: 30,
+    priceCents: 3500,
+  },
+];
+
+export const BARBERS: BarberProfile[] = [
+  {
+    id: "lucas-mendes",
+    name: "Lucas Mendes",
+    role: "Master Barber",
+    bio: "Especialista em Fade navalhado, corte social e visagismo.",
+    active: true,
+  },
+  {
+    id: "rafael-costa",
+    name: "Rafael Costa",
+    role: "Especialista em Barba",
+    bio: "Referência em barboterapia, toalha quente e acabamento preciso.",
+    active: true,
+  },
+  {
+    id: "bruno-alves",
+    name: "Bruno Alves",
+    role: "Barbeiro Sênior",
+    bio: "Cortes modernos, freestyle e pigmentação natural.",
+    active: true,
+  },
+];
+
+export const BARBERSHOP_INFO = {
+  name: "Barbearia Prime Club",
+  shortName: "PRIME",
+  tagline: "Estilo clássico, precisão moderna e atendimento de alto padrão.",
+  mission:
+    "Somos especialistas em corte e barba, do clássico ao moderno (Fade). Nossa missão é oferecer uma experiência premium, pontualidade e cuidado sob medida para o seu estilo.",
+  address: "Avenida Beira Mar, 1500, Meireles, Fortaleza - CE, 60165-121, Brasil",
+  addressShort: "Av. Beira Mar, 1500 — Meireles, Fortaleza/CE",
+  mapsUrl:
+    "https://www.google.com/maps/search/?api=1&query=Avenida+Beira+Mar,+1500,+Fortaleza+CE",
+  timezone: "America/Fortaleza",
+  utcOffset: "-03:00",
+  slotIntervalMinutes: 30,
+};
+
+export function formatPriceBRL(priceCents: number): string {
+  return (priceCents / 100).toLocaleString("pt-BR", {
+    style: "currency",
+    currency: "BRL",
+  });
+}
+
+export function getActiveBarbers(): BarberProfile[] {
+  return BARBERS.filter((b) => b.active);
+}

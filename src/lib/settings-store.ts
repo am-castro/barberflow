@@ -1,0 +1,242 @@
+import fs from "fs/promises";
+import path from "path";
+import { doc, getDoc, setDoc } from "firebase/firestore";
+import {
+  BARBERSHOP_INFO,
+  DEFAULT_PAYMENT_METHODS,
+  OPENING_HOURS,
+  SAAS_INFO,
+  type DaySchedule,
+  type PaymentMethodConfig,
+} from "@/config/barbershop";
+import { getFirestoreDb } from "@/lib/firebase";
+import {
+  DEFAULT_MESSAGE_TEMPLATES,
+  type MessageTemplatesConfig,
+} from "@/lib/message-templates";
+
+export type { PaymentMethodConfig };
+export { DEFAULT_PAYMENT_METHODS };
+
+export interface BarbershopScheduleSettings {
+  openingHours: DaySchedule[];
+  slotIntervalMinutes: number;
+  blockedDates: string[];
+  whatsappPhone: string;
+  inactiveAlertMonths: number;
+  messageTemplates: MessageTemplatesConfig;
+  paymentMethods: PaymentMethodConfig[];
+  lastDriveBackupAt?: string;
+  lastDriveBackupEmail?: string;
+  lastDriveBackupUrl?: string;
+  updatedAt?: string;
+}
+
+export const DEFAULT_BARBERSHOP_WHATSAPP = SAAS_INFO.contactWhatsapp;
+
+function localSettingsPath(slug: string) {
+  return path.join(process.cwd(), `.local-tenant-${slug}-settings.json`);
+}
+
+export function getDefaultScheduleSettings(): BarbershopScheduleSettings {
+  return {
+    openingHours: OPENING_HOURS.map((d) => ({ ...d })),
+    slotIntervalMinutes: BARBERSHOP_INFO.slotIntervalMinutes,
+    blockedDates: [],
+    whatsappPhone: DEFAULT_BARBERSHOP_WHATSAPP,
+    inactiveAlertMonths: 2,
+    messageTemplates: { ...DEFAULT_MESSAGE_TEMPLATES },
+    paymentMethods: DEFAULT_PAYMENT_METHODS.map((p) => ({ ...p })),
+  };
+}
+
+function sanitizeSettings(
+  raw: Partial<BarbershopScheduleSettings>
+): BarbershopScheduleSettings {
+  const defaults = getDefaultScheduleSettings();
+
+  const openingHours: DaySchedule[] = defaults.openingHours.map((defDay) => {
+    const incoming = Array.isArray(raw.openingHours)
+      ? raw.openingHours.find((d) => d.dayOfWeek === defDay.dayOfWeek)
+      : undefined;
+    if (!incoming) return defDay;
+
+    const validTime = (t: unknown): string | null =>
+      typeof t === "string" && /^\d{2}:\d{2}$/.test(t) ? t : null;
+
+    const open = validTime(incoming.open);
+    const close = validTime(incoming.close);
+
+    return {
+      dayOfWeek: defDay.dayOfWeek,
+      label: defDay.label,
+      shortLabel: defDay.shortLabel,
+      open: open && close ? open : null,
+      close: open && close ? close : null,
+    };
+  });
+
+  const intervalNum = Number(raw.slotIntervalMinutes);
+  const slotIntervalMinutes =
+    Number.isFinite(intervalNum) && intervalNum >= 10 && intervalNum <= 120
+      ? Math.round(intervalNum)
+      : defaults.slotIntervalMinutes;
+
+  const blockedDates = Array.isArray(raw.blockedDates)
+    ? Array.from(
+        new Set(
+          raw.blockedDates.filter(
+            (d): d is string =>
+              typeof d === "string" && /^\d{4}-\d{2}-\d{2}$/.test(d)
+          )
+        )
+      ).sort()
+    : [];
+
+  const rawWa =
+    typeof raw.whatsappPhone === "string"
+      ? raw.whatsappPhone.replace(/\D/g, "")
+      : "";
+  const cleanedWa =
+    rawWa.startsWith("55") && rawWa.length >= 12
+      ? rawWa.slice(2, 13)
+      : rawWa.slice(0, 11);
+  const whatsappPhone =
+    cleanedWa.length >= 10 ? cleanedWa : DEFAULT_BARBERSHOP_WHATSAPP;
+
+  const inactiveRaw = Number(raw.inactiveAlertMonths);
+  const inactiveAlertMonths =
+    Number.isFinite(inactiveRaw) && inactiveRaw >= 1 && inactiveRaw <= 24
+      ? Math.round(inactiveRaw)
+      : defaults.inactiveAlertMonths;
+
+  const rawTpl = raw.messageTemplates;
+  const cleanTpl = (val: unknown, fallback: string): string =>
+    typeof val === "string" && val.trim().length > 0
+      ? val.trim().slice(0, 800)
+      : fallback;
+
+  const messageTemplates: MessageTemplatesConfig = {
+    inactiveClient: cleanTpl(
+      rawTpl?.inactiveClient,
+      DEFAULT_MESSAGE_TEMPLATES.inactiveClient
+    ),
+    loyalClient: cleanTpl(
+      rawTpl?.loyalClient,
+      DEFAULT_MESSAGE_TEMPLATES.loyalClient
+    ),
+    appointmentConfirm: cleanTpl(
+      rawTpl?.appointmentConfirm,
+      DEFAULT_MESSAGE_TEMPLATES.appointmentConfirm
+    ),
+  };
+
+  const paymentMethods: PaymentMethodConfig[] = Array.isArray(
+    raw.paymentMethods
+  )
+    ? raw.paymentMethods
+        .filter((item): item is PaymentMethodConfig =>
+          Boolean(item && typeof item === "object")
+        )
+        .map((item, idx) => {
+          const name = String(item.name ?? "").trim().slice(0, 50);
+          const id =
+            String(item.id ?? "").trim() ||
+            name
+              .toLowerCase()
+              .normalize("NFD")
+              .replace(/[\u0300-\u036f]/g, "")
+              .replace(/[^a-z0-9]+/g, "-")
+              .replace(/^-+|-+$/g, "") ||
+            `pm-${idx}`;
+          const parsedFee = Number(
+            String(item.feePercent ?? 0).replace(",", ".")
+          );
+          const feePercent =
+            Number.isFinite(parsedFee) && parsedFee >= 0 && parsedFee <= 100
+              ? Math.round(parsedFee * 10000) / 10000
+              : 0;
+          return { id, name, feePercent };
+        })
+        .filter((item) => item.name.length > 0)
+    : defaults.paymentMethods;
+
+  return {
+    openingHours,
+    slotIntervalMinutes,
+    blockedDates,
+    whatsappPhone,
+    inactiveAlertMonths,
+    messageTemplates,
+    paymentMethods,
+    ...(typeof raw.lastDriveBackupAt === "string"
+      ? { lastDriveBackupAt: raw.lastDriveBackupAt }
+      : {}),
+    ...(typeof raw.lastDriveBackupEmail === "string"
+      ? { lastDriveBackupEmail: raw.lastDriveBackupEmail }
+      : {}),
+    ...(typeof raw.lastDriveBackupUrl === "string"
+      ? { lastDriveBackupUrl: raw.lastDriveBackupUrl }
+      : {}),
+    updatedAt: typeof raw.updatedAt === "string" ? raw.updatedAt : undefined,
+  };
+}
+
+export async function getScheduleSettings(
+  slug: string
+): Promise<BarbershopScheduleSettings> {
+  const db = getFirestoreDb();
+  if (db) {
+    try {
+      const snap = await getDoc(
+        doc(db, "tenants", slug, "settings", "schedule")
+      );
+      if (snap.exists()) {
+        return sanitizeSettings(
+          snap.data() as Partial<BarbershopScheduleSettings>
+        );
+      }
+    } catch (error) {
+      console.error("Failed reading schedule settings:", error);
+    }
+    return getDefaultScheduleSettings();
+  }
+
+  try {
+    const raw = await fs.readFile(localSettingsPath(slug), "utf-8");
+    return sanitizeSettings(JSON.parse(raw));
+  } catch {
+    return getDefaultScheduleSettings();
+  }
+}
+
+export async function saveScheduleSettings(
+  slug: string,
+  input: Partial<BarbershopScheduleSettings>
+): Promise<BarbershopScheduleSettings> {
+  const current = await getScheduleSettings(slug);
+  const definedUpdates: Partial<BarbershopScheduleSettings> = {};
+  for (const [k, v] of Object.entries(input)) {
+    if (v !== undefined) {
+      (definedUpdates as Record<string, unknown>)[k] = v;
+    }
+  }
+  const sanitized = sanitizeSettings({
+    ...current,
+    ...definedUpdates,
+    updatedAt: new Date().toISOString(),
+  });
+
+  const db = getFirestoreDb();
+  if (db) {
+    await setDoc(doc(db, "tenants", slug, "settings", "schedule"), sanitized);
+  } else {
+    await fs.writeFile(
+      localSettingsPath(slug),
+      JSON.stringify(sanitized, null, 2),
+      "utf-8"
+    );
+  }
+
+  return sanitized;
+}

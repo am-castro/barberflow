@@ -1,0 +1,133 @@
+import { NextRequest } from "next/server";
+import { getTenant } from "@/lib/tenants-store";
+
+export const SUPER_ADMIN_EMAILS = [
+  "antoniomarcos.mc36@gmail.com",
+  "amkingplayer@gmail.com",
+] as const;
+
+export interface VerifiedUser {
+  email: string;
+  displayName?: string;
+  photoUrl?: string;
+  isSuperAdmin: boolean;
+}
+
+export class AdminAuthError extends Error {
+  status: number;
+  constructor(message: string, status: number) {
+    super(message);
+    this.status = status;
+  }
+}
+
+export function normalizeEmail(raw: string): string {
+  return raw.trim().toLowerCase();
+}
+
+export function isSuperAdminEmail(email: string): boolean {
+  return (SUPER_ADMIN_EMAILS as readonly string[]).includes(
+    normalizeEmail(email)
+  );
+}
+
+export async function verifyFirebaseUser(
+  request: NextRequest
+): Promise<VerifiedUser> {
+  const authHeader = request.headers.get("authorization") ?? "";
+  const token = authHeader.startsWith("Bearer ")
+    ? authHeader.slice(7).trim()
+    : "";
+
+  if (!token) {
+    throw new AdminAuthError("Faça login com sua conta Google para continuar.", 401);
+  }
+
+  const apiKey =
+    process.env.FIREBASE_API_KEY || process.env.NEXT_PUBLIC_FIREBASE_API_KEY;
+  if (!apiKey) {
+    throw new AdminAuthError("Firebase API Key não configurada no servidor.", 500);
+  }
+
+  const lookupRes = await fetch(
+    `https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=${encodeURIComponent(apiKey)}`,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ idToken: token }),
+      cache: "no-store",
+    }
+  );
+
+  if (!lookupRes.ok) {
+    throw new AdminAuthError("Sessão expirada ou inválida. Faça login novamente.", 401);
+  }
+
+  const lookupData = (await lookupRes.json()) as {
+    users?: Array<{
+      email?: string;
+      displayName?: string;
+      photoUrl?: string;
+    }>;
+  };
+
+  const user = lookupData.users?.[0];
+  const email = user?.email ? normalizeEmail(user.email) : "";
+  if (!email) {
+    throw new AdminAuthError("Não foi possível identificar o e-mail da conta.", 401);
+  }
+
+  return {
+    email,
+    displayName: user?.displayName,
+    photoUrl: user?.photoUrl,
+    isSuperAdmin: isSuperAdminEmail(email),
+  };
+}
+
+export async function verifySuperAdminRequest(
+  request: NextRequest
+): Promise<VerifiedUser> {
+  const user = await verifyFirebaseUser(request);
+  if (!user.isSuperAdmin) {
+    throw new AdminAuthError(
+      `Acesso restrito ao administrador da plataforma (${user.email} não autorizado).`,
+      403
+    );
+  }
+  return user;
+}
+
+export async function verifyTenantAdminRequest(
+  request: NextRequest,
+  slug: string
+): Promise<VerifiedUser> {
+  const user = await verifyFirebaseUser(request);
+  const tenant = await getTenant(slug);
+
+  if (!tenant) {
+    throw new AdminAuthError("Barbearia não encontrada.", 404);
+  }
+
+  // Super admins podem gerenciar qualquer barbearia (mesmo desativada)
+  if (user.isSuperAdmin) {
+    return user;
+  }
+
+  if (!tenant.active) {
+    throw new AdminAuthError(
+      "Esta barbearia está desativada no momento. Entre em contato com o suporte.",
+      403
+    );
+  }
+
+  const allowed = tenant.adminEmails.map(normalizeEmail);
+  if (!allowed.includes(user.email)) {
+    throw new AdminAuthError(
+      `O e-mail ${user.email} não tem permissão para acessar o painel de "${tenant.name}".`,
+      403
+    );
+  }
+
+  return user;
+}

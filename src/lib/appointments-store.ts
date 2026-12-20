@@ -1,0 +1,604 @@
+import crypto from "crypto";
+import fs from "fs/promises";
+import path from "path";
+import {
+  collection,
+  deleteDoc,
+  doc,
+  getDoc,
+  getDocs,
+  query,
+  setDoc,
+  updateDoc,
+  where,
+} from "firebase/firestore";
+import { getCatalog } from "@/lib/catalog-store";
+import { getFirestoreDb, isFirebaseConfigured } from "@/lib/firebase";
+import { isValidBrazilianPhone, normalizePhone } from "@/lib/phone";
+import {
+  generateTimeSlots,
+  getScheduleForDate,
+  minutesToTime,
+  timeToMinutes,
+} from "@/lib/schedule";
+import { getScheduleSettings } from "@/lib/settings-store";
+import { getTenant } from "@/lib/tenants-store";
+
+export type AppointmentStatus =
+  | "pending"
+  | "confirmed"
+  | "rejected"
+  | "cancelled";
+
+export interface AppointmentRecord {
+  id: string;
+  phone: string;
+  customerName: string;
+  serviceId: string;
+  serviceName: string;
+  serviceIds?: string[];
+  serviceNames?: string[];
+  durationMinutes: number;
+  priceCents: number;
+  barberId: string;
+  barberName: string;
+  date: string; // "YYYY-MM-DD"
+  startTime: string; // "HH:MM"
+  endTime: string; // "HH:MM"
+  notes: string;
+  status: AppointmentStatus;
+  paid?: boolean;
+  paidAt?: string;
+  paymentMethodId?: string;
+  paymentMethodName?: string;
+  feePercent?: number;
+  feeCents?: number;
+  netCents?: number;
+  rejectionReason?: string;
+  createdAt: string;
+  cancelledAt?: string;
+}
+
+export interface CreateAppointmentInput {
+  phone: string;
+  customerName: string;
+  serviceId: string;
+  serviceIds?: string[];
+  barberId: string;
+  date: string;
+  startTime: string;
+  endTime?: string;
+  durationMinutes?: number;
+  notes?: string;
+}
+
+export interface AdminUpdateAppointmentInput {
+  date?: string;
+  startTime?: string;
+  durationMinutes?: number;
+  status?: AppointmentStatus;
+  paid?: boolean;
+  paymentMethodId?: string;
+  paymentMethodName?: string;
+  feePercent?: number;
+  notes?: string;
+  rejectionReason?: string;
+}
+
+function localAppointmentsPath(slug: string) {
+  return path.join(process.cwd(), `.local-tenant-${slug}-appointments.json`);
+}
+
+async function readLocalStore(slug: string): Promise<AppointmentRecord[]> {
+  try {
+    const raw = await fs.readFile(localAppointmentsPath(slug), "utf-8");
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
+async function writeLocalStore(
+  slug: string,
+  records: AppointmentRecord[]
+): Promise<void> {
+  await fs.writeFile(
+    localAppointmentsPath(slug),
+    JSON.stringify(records, null, 2),
+    "utf-8"
+  );
+}
+
+export function getStorageMode(): "firebase" | "local" {
+  return isFirebaseConfigured() ? "firebase" : "local";
+}
+
+export async function listAppointmentsByDate(
+  slug: string,
+  dateStr: string
+): Promise<AppointmentRecord[]> {
+  const db = getFirestoreDb();
+  if (db) {
+    const q = query(
+      collection(db, "tenants", slug, "appointments"),
+      where("date", "==", dateStr)
+    );
+    const snap = await getDocs(q);
+    return snap.docs.map((d) => d.data() as AppointmentRecord);
+  }
+
+  const all = await readLocalStore(slug);
+  return all.filter((a) => a.date === dateStr);
+}
+
+export async function listAllAppointments(
+  slug: string,
+  dateFilter?: string
+): Promise<AppointmentRecord[]> {
+  let items: AppointmentRecord[];
+  if (dateFilter && /^\d{4}-\d{2}-\d{2}$/.test(dateFilter)) {
+    items = await listAppointmentsByDate(slug, dateFilter);
+  } else {
+    const db = getFirestoreDb();
+    if (db) {
+      const snap = await getDocs(
+        collection(db, "tenants", slug, "appointments")
+      );
+      items = snap.docs.map((d) => d.data() as AppointmentRecord);
+    } else {
+      items = await readLocalStore(slug);
+    }
+  }
+
+  return items.sort((a, b) =>
+    `${a.date}T${a.startTime}`.localeCompare(`${b.date}T${b.startTime}`)
+  );
+}
+
+export async function listAppointmentsByPhone(
+  slug: string,
+  rawPhone: string
+): Promise<AppointmentRecord[]> {
+  const phone = normalizePhone(rawPhone);
+  if (!isValidBrazilianPhone(phone)) {
+    throw new Error("Informe um número de telefone válido com DDD.");
+  }
+
+  let items: AppointmentRecord[];
+  const db = getFirestoreDb();
+  if (db) {
+    const q = query(
+      collection(db, "tenants", slug, "appointments"),
+      where("phone", "==", phone)
+    );
+    const snap = await getDocs(q);
+    items = snap.docs.map((d) => d.data() as AppointmentRecord);
+  } else {
+    const all = await readLocalStore(slug);
+    items = all.filter((a) => a.phone === phone);
+  }
+
+  return items.sort((a, b) =>
+    `${b.date}T${b.startTime}`.localeCompare(`${a.date}T${a.startTime}`)
+  );
+}
+
+export async function createAppointment(
+  slug: string,
+  input: CreateAppointmentInput
+): Promise<AppointmentRecord> {
+  const phone = normalizePhone(input.phone);
+  if (!isValidBrazilianPhone(phone)) {
+    throw new Error("Informe um número de telefone válido com DDD.");
+  }
+
+  const customerName = input.customerName.trim();
+  if (customerName.length < 2) {
+    throw new Error("Informe seu nome para o agendamento.");
+  }
+
+  const [settings, catalog, tenant] = await Promise.all([
+    getScheduleSettings(slug),
+    getCatalog(slug),
+    getTenant(slug),
+  ]);
+
+  const service =
+    catalog.services.find((s) => s.id === input.serviceId) ??
+    (catalog.services.length === 0
+      ? {
+          id: "geral",
+          name: "Atendimento",
+          durationMinutes: 30,
+          priceCents: 0,
+        }
+      : undefined);
+
+  if (!service) throw new Error("Serviço inválido.");
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(input.date)) throw new Error("Data inválida.");
+  if (!/^\d{2}:\d{2}$/.test(input.startTime))
+    throw new Error("Horário inválido.");
+
+  const schedule = getScheduleForDate(input.date, settings);
+  if (!schedule.open || !schedule.close) {
+    throw new Error("A barbearia está fechada nesta data.");
+  }
+
+  const activeBarbers = catalog.barbers.filter((b) => b.active);
+  const activeBarberIds = activeBarbers.map((b) => b.id);
+  const requestedBarberId =
+    activeBarbers.length === 0
+      ? "geral"
+      : activeBarbers.length === 1
+        ? activeBarbers[0].id
+        : input.barberId || "any";
+
+  const existingForDate = await listAppointmentsByDate(slug, input.date);
+  const slots = generateTimeSlots(
+    input.date,
+    service.durationMinutes,
+    existingForDate,
+    requestedBarberId,
+    settings,
+    activeBarberIds
+  );
+
+  const chosenSlot = slots.find((s) => s.time === input.startTime);
+  if (
+    !chosenSlot ||
+    !chosenSlot.available ||
+    chosenSlot.availableBarberIds.length === 0
+  ) {
+    throw new Error("Este horário não está mais disponível.");
+  }
+
+  const assignedBarberId = chosenSlot.availableBarberIds[0];
+  const assignedBarber =
+    activeBarbers.find((b) => b.id === assignedBarberId) ??
+    (activeBarbers.length > 0
+      ? activeBarbers[0]
+      : { id: "geral", name: tenant?.name ?? "Barbearia" });
+
+  const startMin = timeToMinutes(input.startTime);
+  const endTime = minutesToTime(startMin + service.durationMinutes);
+
+  const record: AppointmentRecord = {
+    id: crypto.randomUUID(),
+    phone,
+    customerName: customerName.slice(0, 80),
+    serviceId: service.id,
+    serviceName: service.name,
+    durationMinutes: service.durationMinutes,
+    priceCents: service.priceCents,
+    barberId: assignedBarber.id,
+    barberName: assignedBarber.name,
+    date: input.date,
+    startTime: input.startTime,
+    endTime,
+    notes: (input.notes ?? "").trim().slice(0, 240),
+    status: "pending",
+    paid: false,
+    createdAt: new Date().toISOString(),
+  };
+
+  const db = getFirestoreDb();
+  if (db) {
+    await setDoc(doc(db, "tenants", slug, "appointments", record.id), record);
+  } else {
+    const all = await readLocalStore(slug);
+    all.push(record);
+    await writeLocalStore(slug, all);
+  }
+
+  return record;
+}
+
+export async function cancelAppointment(
+  slug: string,
+  id: string,
+  rawPhone: string
+): Promise<AppointmentRecord> {
+  const phone = normalizePhone(rawPhone);
+  if (!isValidBrazilianPhone(phone)) throw new Error("Telefone inválido.");
+
+  const db = getFirestoreDb();
+  if (db) {
+    const ref = doc(db, "tenants", slug, "appointments", id);
+    const snap = await getDoc(ref);
+    if (!snap.exists()) throw new Error("Agendamento não encontrado.");
+    const existing = snap.data() as AppointmentRecord;
+    if (existing.phone !== phone) {
+      throw new Error("Este agendamento não pertence ao telefone informado.");
+    }
+    const cancelledAt = new Date().toISOString();
+    await updateDoc(ref, { status: "cancelled", cancelledAt });
+    return { ...existing, status: "cancelled", cancelledAt };
+  }
+
+  const all = await readLocalStore(slug);
+  const idx = all.findIndex((a) => a.id === id);
+  if (idx === -1) throw new Error("Agendamento não encontrado.");
+  if (all[idx].phone !== phone) {
+    throw new Error("Este agendamento não pertence ao telefone informado.");
+  }
+  const updated: AppointmentRecord = {
+    ...all[idx],
+    status: "cancelled",
+    cancelledAt: new Date().toISOString(),
+  };
+  all[idx] = updated;
+  await writeLocalStore(slug, all);
+  return updated;
+}
+
+export async function adminCreateAppointment(
+  slug: string,
+  input: CreateAppointmentInput
+): Promise<AppointmentRecord> {
+  const phone = normalizePhone(input.phone);
+  if (!isValidBrazilianPhone(phone)) {
+    throw new Error("Informe um número de telefone válido com DDD.");
+  }
+
+  const customerName = input.customerName.trim();
+  if (customerName.length < 2) throw new Error("Informe o nome do cliente.");
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(input.date)) throw new Error("Data inválida.");
+  if (!/^\d{2}:\d{2}$/.test(input.startTime))
+    throw new Error("Horário inválido.");
+
+  const [catalog, tenant] = await Promise.all([
+    getCatalog(slug),
+    getTenant(slug),
+  ]);
+
+  const requestedIds =
+    Array.isArray(input.serviceIds) && input.serviceIds.length > 0
+      ? input.serviceIds
+      : input.serviceId
+        ? [input.serviceId]
+        : [];
+
+  const matchedServices = requestedIds
+    .map((id) => catalog.services.find((s) => s.id === id))
+    .filter((s): s is NonNullable<typeof s> => Boolean(s));
+
+  const fallbackService = catalog.services[0] ?? {
+    id: "geral",
+    name: "Atendimento",
+    durationMinutes: 30,
+    priceCents: 0,
+  };
+
+  const chosenServices =
+    matchedServices.length > 0 ? matchedServices : [fallbackService];
+
+  const combinedServiceId = chosenServices.map((s) => s.id).join("+");
+  const combinedServiceName = chosenServices.map((s) => s.name).join(" + ");
+  const combinedPriceCents = chosenServices.reduce(
+    (sum, s) => sum + (s.priceCents || 0),
+    0
+  );
+  const combinedDefaultDuration = chosenServices.reduce(
+    (sum, s) => sum + (s.durationMinutes || 30),
+    0
+  );
+
+  const activeBarbers = catalog.barbers.filter((b) => b.active);
+  const barber =
+    activeBarbers.find((b) => b.id === input.barberId) ??
+    activeBarbers[0] ?? {
+      id: "geral",
+      name: tenant?.name ?? "Barbearia",
+    };
+
+  const startMin = timeToMinutes(input.startTime);
+  let durationMinutes = combinedDefaultDuration;
+
+  if (
+    typeof input.endTime === "string" &&
+    /^\d{2}:\d{2}$/.test(input.endTime)
+  ) {
+    const diff = timeToMinutes(input.endTime) - startMin;
+    if (diff >= 10 && diff <= 480) durationMinutes = diff;
+  } else if (
+    typeof input.durationMinutes === "number" &&
+    Number.isFinite(input.durationMinutes) &&
+    input.durationMinutes >= 10 &&
+    input.durationMinutes <= 480
+  ) {
+    durationMinutes = Math.round(input.durationMinutes);
+  }
+
+  const endTime = minutesToTime(startMin + durationMinutes);
+
+  const record: AppointmentRecord = {
+    id: crypto.randomUUID(),
+    phone,
+    customerName: customerName.slice(0, 80),
+    serviceId: combinedServiceId,
+    serviceName: combinedServiceName,
+    ...(chosenServices.length > 1
+      ? {
+          serviceIds: chosenServices.map((s) => s.id),
+          serviceNames: chosenServices.map((s) => s.name),
+        }
+      : {}),
+    durationMinutes,
+    priceCents: combinedPriceCents,
+    barberId: barber.id,
+    barberName: barber.name,
+    date: input.date,
+    startTime: input.startTime,
+    endTime,
+    notes: (input.notes ?? "").trim().slice(0, 240),
+    status: "confirmed",
+    paid: false,
+    createdAt: new Date().toISOString(),
+  };
+
+  const db = getFirestoreDb();
+  if (db) {
+    await setDoc(doc(db, "tenants", slug, "appointments", record.id), record);
+  } else {
+    const all = await readLocalStore(slug);
+    all.push(record);
+    await writeLocalStore(slug, all);
+  }
+
+  return record;
+}
+
+export async function adminUpdateAppointment(
+  slug: string,
+  id: string,
+  updates: AdminUpdateAppointmentInput
+): Promise<AppointmentRecord> {
+  const db = getFirestoreDb();
+  let existing: AppointmentRecord | null = null;
+
+  if (db) {
+    const ref = doc(db, "tenants", slug, "appointments", id);
+    const snap = await getDoc(ref);
+    if (!snap.exists()) throw new Error("Agendamento não encontrado.");
+    existing = snap.data() as AppointmentRecord;
+  } else {
+    const all = await readLocalStore(slug);
+    existing = all.find((a) => a.id === id) ?? null;
+    if (!existing) throw new Error("Agendamento não encontrado.");
+  }
+
+  const nextDate =
+    updates.date && /^\d{4}-\d{2}-\d{2}$/.test(updates.date)
+      ? updates.date
+      : existing.date;
+  const nextStartTime =
+    updates.startTime && /^\d{2}:\d{2}$/.test(updates.startTime)
+      ? updates.startTime
+      : existing.startTime;
+  const nextDuration =
+    typeof updates.durationMinutes === "number" &&
+    Number.isFinite(updates.durationMinutes) &&
+    updates.durationMinutes >= 10 &&
+    updates.durationMinutes <= 480
+      ? Math.round(updates.durationMinutes)
+      : existing.durationMinutes;
+  const nextEndTime = minutesToTime(
+    timeToMinutes(nextStartTime) + nextDuration
+  );
+
+  const allowedStatuses: AppointmentStatus[] = [
+    "pending",
+    "confirmed",
+    "rejected",
+    "cancelled",
+  ];
+  const nextStatus: AppointmentStatus =
+    updates.status && allowedStatuses.includes(updates.status)
+      ? updates.status
+      : existing.status;
+  const nextNotes =
+    typeof updates.notes === "string"
+      ? updates.notes.trim().slice(0, 240)
+      : existing.notes;
+  const nextRejectionReason =
+    typeof updates.rejectionReason === "string"
+      ? updates.rejectionReason.trim().slice(0, 300)
+      : existing.rejectionReason;
+  const nextPaid =
+    typeof updates.paid === "boolean" ? updates.paid : Boolean(existing.paid);
+
+  const {
+    paidAt: existingPaidAt,
+    paymentMethodId: existingPmId,
+    paymentMethodName: existingPmName,
+    feePercent: existingFeePct,
+    feeCents: existingFeeCents,
+    netCents: existingNetCents,
+    ...restExisting
+  } = existing;
+
+  let paidFields: Partial<AppointmentRecord> = {};
+  if (nextPaid) {
+    const hasIncoming =
+      updates.paid === true ||
+      updates.feePercent !== undefined ||
+      updates.paymentMethodName !== undefined;
+    const rawFee = hasIncoming
+      ? Number(updates.feePercent ?? 0)
+      : Number(existingFeePct ?? 0);
+    const feePercent =
+      Number.isFinite(rawFee) && rawFee >= 0 && rawFee <= 100
+        ? Math.round(rawFee * 10000) / 10000
+        : 0;
+    const feeCents = hasIncoming
+      ? Math.round((existing.priceCents || 0) * (feePercent / 100))
+      : existingFeeCents ??
+        Math.round((existing.priceCents || 0) * (feePercent / 100));
+    const netCents = hasIncoming
+      ? Math.max(0, (existing.priceCents || 0) - feeCents)
+      : existingNetCents ?? Math.max(0, (existing.priceCents || 0) - feeCents);
+
+    const pmId = hasIncoming
+      ? (updates.paymentMethodId ?? "").trim()
+      : existingPmId ?? "";
+    const pmName = hasIncoming
+      ? (updates.paymentMethodName ?? "").trim()
+      : existingPmName ?? "";
+
+    paidFields = {
+      paidAt: existingPaidAt ?? new Date().toISOString(),
+      ...(pmId ? { paymentMethodId: pmId } : {}),
+      ...(pmName ? { paymentMethodName: pmName } : {}),
+      feePercent,
+      feeCents,
+      netCents,
+    };
+  }
+
+  const updated: AppointmentRecord = {
+    ...restExisting,
+    date: nextDate,
+    startTime: nextStartTime,
+    endTime: nextEndTime,
+    durationMinutes: nextDuration,
+    status: nextStatus,
+    paid: nextPaid,
+    ...paidFields,
+    notes: nextNotes,
+    ...(nextRejectionReason ? { rejectionReason: nextRejectionReason } : {}),
+    ...(nextStatus === "cancelled" || nextStatus === "rejected"
+      ? { cancelledAt: existing.cancelledAt ?? new Date().toISOString() }
+      : {}),
+  };
+
+  if (db) {
+    await setDoc(doc(db, "tenants", slug, "appointments", id), updated);
+  } else {
+    const all = await readLocalStore(slug);
+    const idx = all.findIndex((a) => a.id === id);
+    if (idx !== -1) {
+      all[idx] = updated;
+      await writeLocalStore(slug, all);
+    }
+  }
+
+  return updated;
+}
+
+export async function adminDeleteAppointment(
+  slug: string,
+  id: string
+): Promise<void> {
+  const db = getFirestoreDb();
+  if (db) {
+    await deleteDoc(doc(db, "tenants", slug, "appointments", id));
+    return;
+  }
+
+  const all = await readLocalStore(slug);
+  await writeLocalStore(
+    slug,
+    all.filter((a) => a.id !== id)
+  );
+}

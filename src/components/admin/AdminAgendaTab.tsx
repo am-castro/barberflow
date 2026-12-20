@@ -1,0 +1,1656 @@
+"use client";
+
+import { useCallback, useEffect, useMemo, useState } from "react";
+import {
+  AlertCircle,
+  Calendar,
+  Check,
+  CheckCircle2,
+  ClipboardPaste,
+  Clock,
+  Copy,
+  DollarSign,
+  GitMerge,
+  Loader2,
+  MessageCircle,
+  Plus,
+  RefreshCw,
+  Trash2,
+  User,
+  UserCheck,
+  UserPlus,
+  X,
+} from "lucide-react";
+import {
+  formatPriceBRL,
+  type BarberProfile,
+  type ServiceItem,
+} from "@/config/barbershop";
+import type { AppointmentRecord } from "@/lib/appointments-store";
+import type { CustomerRecord } from "@/lib/customers-store";
+import {
+  DEFAULT_MESSAGE_TEMPLATES,
+  renderMessageTemplate,
+  type MessageTemplatesConfig,
+} from "@/lib/message-templates";
+import {
+  formatPhoneDisplay,
+  formatPhoneInput,
+  isValidBrazilianPhone,
+  normalizePhone,
+} from "@/lib/phone";
+import {
+  formatDateBR,
+  getFortalezaNow,
+  getUpcomingOpenDates,
+  minutesToTime,
+  timeToMinutes,
+  type TimeSlotOption,
+} from "@/lib/schedule";
+import {
+  DEFAULT_PAYMENT_METHODS,
+  type PaymentMethodConfig,
+} from "@/config/barbershop";
+import { parseWhatsAppBookingMessage } from "@/lib/whatsapp-booking";
+
+interface AdminAgendaTabProps {
+  slug: string;
+  barbershopName: string;
+  getAuthHeaders: () => Promise<Record<string, string>>;
+}
+
+function normalizeMatch(s: string): string {
+  return s
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .trim();
+}
+
+export function AdminAgendaTab({
+  slug,
+  barbershopName,
+  getAuthHeaders,
+}: AdminAgendaTabProps) {
+  const apiBase = `/api/t/${encodeURIComponent(slug)}`;
+  const [appointments, setAppointments] = useState<AppointmentRecord[]>([]);
+  const [customers, setCustomers] = useState<CustomerRecord[]>([]);
+  const [templates, setTemplates] = useState<MessageTemplatesConfig>({
+    ...DEFAULT_MESSAGE_TEMPLATES,
+  });
+  const [paymentMethods, setPaymentMethods] = useState<PaymentMethodConfig[]>(
+    DEFAULT_PAYMENT_METHODS
+  );
+  const [payModalTarget, setPayModalTarget] = useState<AppointmentRecord | null>(
+    null
+  );
+  const [savingPayment, setSavingPayment] = useState(false);
+  const [services, setServices] = useState<ServiceItem[]>([]);
+  const [barbers, setBarbers] = useState<BarberProfile[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [errorMsg, setErrorMsg] = useState("");
+  const [filter, setFilter] = useState<"upcoming" | "today" | "all" | "date">("upcoming");
+  const [pickedDate, setPickedDate] = useState("");
+
+  // Modal / form de cadastro + parser WhatsApp
+  const [createOpen, setCreateOpen] = useState(false);
+  const [rawWhatsappText, setRawWhatsappText] = useState("");
+  const [parseFeedback, setParseFeedback] = useState<{
+    type: "success" | "error";
+    text: string;
+  } | null>(null);
+
+  const [customerName, setCustomerName] = useState("");
+  const [phoneInput, setPhoneInput] = useState("");
+  const [saveNewCustomer, setSaveNewCustomer] = useState(true);
+  const [selectedServiceIds, setSelectedServiceIds] = useState<string[]>([]);
+  const [barberId, setBarberId] = useState("");
+  const [date, setDate] = useState("");
+  const [startTime, setStartTime] = useState("");
+  const [endTime, setEndTime] = useState("");
+  const [notes, setNotes] = useState("");
+  const [submitting, setSubmitting] = useState(false);
+  const [formError, setFormError] = useState("");
+
+  // Remarcar / alterar duração modal
+  const [rescheduleTarget, setRescheduleTarget] = useState<AppointmentRecord | null>(null);
+  const [rescheduleDate, setRescheduleDate] = useState("");
+  const [rescheduleTime, setRescheduleTime] = useState("");
+  const [rescheduleDuration, setRescheduleDuration] = useState<number>(30);
+  const [mergingId, setMergingId] = useState<string | null>(null);
+
+  // Modal de Horários Livres (para copiar e enviar no WhatsApp)
+  const [freeSlotsOpen, setFreeSlotsOpen] = useState(false);
+  const [freeSlotsDate, setFreeSlotsDate] = useState("");
+  const [freeSlotsList, setFreeSlotsList] = useState<string[]>([]);
+  const [loadingFreeSlots, setLoadingFreeSlots] = useState(false);
+  const [freeSlotsClosed, setFreeSlotsClosed] = useState(false);
+  const [copiedFreeSlots, setCopiedFreeSlots] = useState(false);
+
+  const loadData = useCallback(async () => {
+    setLoading(true);
+    setErrorMsg("");
+    try {
+      const headers = await getAuthHeaders();
+      const [apptsRes, catRes, custRes, setRes] = await Promise.all([
+        fetch(`${apiBase}/admin/appointments`, { headers, cache: "no-store" }),
+        fetch(`${apiBase}/catalog`, { cache: "no-store" }),
+        fetch(`${apiBase}/admin/customers`, { headers, cache: "no-store" }),
+        fetch(`${apiBase}/settings`, { cache: "no-store" }),
+      ]);
+      const apptsData = await apptsRes.json();
+      if (!apptsRes.ok) {
+        throw new Error(apptsData.error || "Erro ao carregar agendamentos.");
+      }
+      setAppointments(
+        Array.isArray(apptsData.appointments) ? apptsData.appointments : []
+      );
+
+      if (custRes.ok) {
+        const custData = await custRes.json();
+        setCustomers(
+          Array.isArray(custData.customers) ? custData.customers : []
+        );
+      }
+      if (setRes.ok) {
+        const setData = await setRes.json();
+        if (setData?.settings?.messageTemplates) {
+          setTemplates({
+            ...DEFAULT_MESSAGE_TEMPLATES,
+            ...setData.settings.messageTemplates,
+          });
+        }
+        if (Array.isArray(setData?.settings?.paymentMethods)) {
+          setPaymentMethods(setData.settings.paymentMethods);
+        }
+      }
+
+      if (catRes.ok) {
+        const catData = await catRes.json();
+        const sList: ServiceItem[] = Array.isArray(catData.services)
+          ? catData.services
+          : [];
+        const bList: BarberProfile[] = Array.isArray(catData.barbers)
+          ? catData.barbers.filter((b: BarberProfile) => b.active)
+          : [];
+        setServices(sList);
+        setBarbers(bList);
+        if (sList.length > 0) {
+          setSelectedServiceIds((prev) =>
+            prev.length > 0 ? prev : [sList[0].id]
+          );
+        }
+        if (bList.length > 0) setBarberId((prev) => prev || bList[0].id);
+      }
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : "Erro ao carregar.");
+    } finally {
+      setLoading(false);
+    }
+  }, [getAuthHeaders]);
+
+  useEffect(() => {
+    loadData();
+  }, [loadData]);
+
+  const customersMap = useMemo(() => {
+    const map = new Map<string, CustomerRecord>();
+    for (const c of customers) map.set(c.phone, c);
+    return map;
+  }, [customers]);
+
+  const cutsCountByPhone = useMemo(() => {
+    const map = new Map<string, number>();
+    for (const a of appointments) {
+      if (a.status === "confirmed") {
+        map.set(a.phone, (map.get(a.phone) ?? 0) + 1);
+      }
+    }
+    return map;
+  }, [appointments]);
+
+  const normalizedFormPhone = normalizePhone(phoneInput);
+  const validFormPhone = isValidBrazilianPhone(normalizedFormPhone);
+  const matchedCustomer = validFormPhone
+    ? customersMap.get(normalizedFormPhone)
+    : undefined;
+  const matchedPreviousCuts = validFormPhone
+    ? cutsCountByPhone.get(normalizedFormPhone) ?? 0
+    : 0;
+
+  async function quickRegisterCustomer(phone: string, name: string) {
+    try {
+      const headers = await getAuthHeaders();
+      const res = await fetch(`${apiBase}/admin/customers`, {
+        method: "POST",
+        headers: { ...headers, "Content-Type": "application/json" },
+        body: JSON.stringify({ phone, name }),
+      });
+      if (res.ok) loadData();
+    } catch {
+      // ignore
+    }
+  }
+
+  function computeDefaultEndTime(startHHMM: string, svcIds: string[]): string {
+    if (!/^\d{2}:\d{2}$/.test(startHHMM)) return "";
+    const chosen = services.filter((s) => svcIds.includes(s.id));
+    const dur =
+      chosen.length > 0
+        ? chosen.reduce((sum, s) => sum + (s.durationMinutes || 30), 0)
+        : 30;
+    return minutesToTime(timeToMinutes(startHHMM) + dur);
+  }
+
+  function toggleSelectedService(id: string) {
+    setSelectedServiceIds((prev) => {
+      const exists = prev.includes(id);
+      const next = exists ? prev.filter((x) => x !== id) : [...prev, id];
+      // Só recalcula endTime se ainda não houver um horário customizado vazio
+      if (startTime && !endTime && next.length > 0) {
+        setEndTime(computeDefaultEndTime(startTime, next));
+      }
+      return next;
+    });
+  }
+
+  const selectedServicesSummary = useMemo(() => {
+    const chosen = services.filter((s) => selectedServiceIds.includes(s.id));
+    return {
+      count: chosen.length,
+      totalPriceCents: chosen.reduce((sum, s) => sum + (s.priceCents || 0), 0),
+      totalDurationMinutes: chosen.reduce(
+        (sum, s) => sum + (s.durationMinutes || 30),
+        0
+      ),
+    };
+  }, [services, selectedServiceIds]);
+
+  function applyParsedMessage(text: string) {
+    if (!text.trim()) {
+      setParseFeedback(null);
+      return;
+    }
+
+    const parsed = parseWhatsAppBookingMessage(text);
+
+    if (parsed.phone) {
+      setPhoneInput(formatPhoneInput(parsed.phone));
+      const known = customersMap.get(parsed.phone);
+      if (known && !parsed.customerName) {
+        setCustomerName(known.name);
+      }
+    }
+    if (parsed.customerName) setCustomerName(parsed.customerName);
+    if (parsed.date) setDate(parsed.date);
+    if (parsed.notes) setNotes(parsed.notes);
+
+    let matchedIds = selectedServiceIds;
+    if (parsed.serviceName && services.length > 0) {
+      const target = normalizeMatch(parsed.serviceName);
+      const found = services.find(
+        (s) =>
+          normalizeMatch(s.name) === target ||
+          normalizeMatch(s.name).includes(target) ||
+          target.includes(normalizeMatch(s.name))
+      );
+      if (found) {
+        matchedIds = [found.id];
+        setSelectedServiceIds([found.id]);
+      }
+    }
+
+    if (parsed.startTime) {
+      setStartTime(parsed.startTime);
+      setEndTime(computeDefaultEndTime(parsed.startTime, matchedIds));
+    }
+
+    if (parsed.barberName && barbers.length > 0) {
+      const target = normalizeMatch(parsed.barberName);
+      const found = barbers.find(
+        (b) =>
+          normalizeMatch(b.name) === target ||
+          normalizeMatch(b.name).includes(target)
+      );
+      if (found) setBarberId(found.id);
+    }
+
+    if (parsed.matched) {
+      setParseFeedback({
+        type: "success",
+        text: "Mensagem reconhecida! Confira os dados preenchidos abaixo e salve para bloquear o horário no site.",
+      });
+    } else {
+      setParseFeedback({
+        type: "error",
+        text:
+          parsed.error ||
+          "O padrão da mensagem não bate com o formato do site. Faça o cadastro do horário manualmente abaixo.",
+      });
+    }
+  }
+
+  async function handlePasteFromClipboard() {
+    try {
+      const text = await navigator.clipboard.readText();
+      setRawWhatsappText(text);
+      applyParsedMessage(text);
+    } catch {
+      setParseFeedback({
+        type: "error",
+        text: "Não foi possível ler a área de transferência automaticamente. Cole o texto no campo acima.",
+      });
+    }
+  }
+
+  function openNewBookingModal() {
+    setRawWhatsappText("");
+    setParseFeedback(null);
+    setCustomerName("");
+    setPhoneInput("");
+    setDate(getFortalezaNow().dateStr);
+    setStartTime("");
+    setEndTime("");
+    setNotes("");
+    setFormError("");
+    if (services.length > 0) setSelectedServiceIds([services[0].id]);
+    else setSelectedServiceIds([]);
+    if (barbers.length > 0) setBarberId(barbers[0].id);
+    setCreateOpen(true);
+  }
+
+  async function handleCreateSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    setFormError("");
+    setSubmitting(true);
+    try {
+      const headers = await getAuthHeaders();
+      const res = await fetch(`${apiBase}/admin/appointments`, {
+        method: "POST",
+        headers: { ...headers, "Content-Type": "application/json" },
+        body: JSON.stringify({
+          customerName: customerName.trim(),
+          phone: phoneInput,
+          serviceId: selectedServiceIds[0] || "geral",
+          serviceIds: selectedServiceIds,
+          barberId: barberId || "geral",
+          date,
+          startTime,
+          endTime: endTime || undefined,
+          notes: notes.trim(),
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data.error || "Erro ao cadastrar agendamento.");
+      }
+
+      // Se o cliente ainda não estiver na base e a opção de cadastrar estiver marcada, salva automaticamente
+      if (!matchedCustomer && saveNewCustomer && validFormPhone && customerName.trim().length >= 2) {
+        await fetch(`${apiBase}/admin/customers`, {
+          method: "POST",
+          headers: { ...headers, "Content-Type": "application/json" },
+          body: JSON.stringify({
+            phone: normalizedFormPhone,
+            name: customerName.trim(),
+          }),
+        }).catch(() => {});
+      }
+
+      setCreateOpen(false);
+      await loadData();
+    } catch (err) {
+      setFormError(
+        err instanceof Error ? err.message : "Erro ao salvar agendamento."
+      );
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  async function handleToggleStatus(appt: AppointmentRecord) {
+    const nextStatus = appt.status === "confirmed" ? "cancelled" : "confirmed";
+    try {
+      const headers = await getAuthHeaders();
+      const res = await fetch(`${apiBase}/admin/appointments/${appt.id}`, {
+        method: "PATCH",
+        headers: { ...headers, "Content-Type": "application/json" },
+        body: JSON.stringify({ status: nextStatus }),
+      });
+      if (res.ok) loadData();
+    } catch {
+      // ignore
+    }
+  }
+
+  function handleTogglePaid(appt: AppointmentRecord) {
+    // Abre modal para marcar pago, trocar forma de pagamento ou desmarcar pago
+    setPayModalTarget(appt);
+  }
+
+  async function handleUnmarkPaid(appt: AppointmentRecord) {
+    setSavingPayment(true);
+    try {
+      const headers = await getAuthHeaders();
+      const res = await fetch(`${apiBase}/admin/appointments/${appt.id}`, {
+        method: "PATCH",
+        headers: { ...headers, "Content-Type": "application/json" },
+        body: JSON.stringify({ paid: false }),
+      });
+      if (res.ok) {
+        const data = await res.json();
+        setAppointments((prev) =>
+          prev.map((a) => (a.id === appt.id ? data.appointment : a))
+        );
+        setPayModalTarget(null);
+      }
+    } finally {
+      setSavingPayment(false);
+    }
+  }
+
+  async function confirmMarkAsPaid(
+    appt: AppointmentRecord,
+    method?: PaymentMethodConfig
+  ) {
+    setSavingPayment(true);
+    try {
+      const headers = await getAuthHeaders();
+      const res = await fetch(`${apiBase}/admin/appointments/${appt.id}`, {
+        method: "PATCH",
+        headers: { ...headers, "Content-Type": "application/json" },
+        body: JSON.stringify({
+          paid: true,
+          paymentMethodId: method?.id ?? "",
+          paymentMethodName: method?.name ?? "",
+          feePercent: method?.feePercent ?? 0,
+        }),
+      });
+      if (res.ok) {
+        const data = await res.json();
+        setAppointments((prev) =>
+          prev.map((a) => (a.id === appt.id ? data.appointment : a))
+        );
+        setPayModalTarget(null);
+      }
+    } finally {
+      setSavingPayment(false);
+    }
+  }
+
+  async function handleDelete(appt: AppointmentRecord) {
+    if (!confirm(`Excluir o agendamento de ${appt.customerName}?`)) return;
+    try {
+      const headers = await getAuthHeaders();
+      const res = await fetch(`${apiBase}/admin/appointments/${appt.id}`, {
+        method: "DELETE",
+        headers,
+      });
+      if (res.ok) loadData();
+    } catch {
+      // ignore
+    }
+  }
+
+  async function handleSaveReschedule(e: React.FormEvent) {
+    e.preventDefault();
+    if (!rescheduleTarget) return;
+    try {
+      const headers = await getAuthHeaders();
+      const res = await fetch(`${apiBase}/admin/appointments/${rescheduleTarget.id}`, {
+        method: "PATCH",
+        headers: { ...headers, "Content-Type": "application/json" },
+        body: JSON.stringify({
+          date: rescheduleDate,
+          startTime: rescheduleTime,
+          durationMinutes: rescheduleDuration,
+          status: "confirmed",
+        }),
+      });
+      if (res.ok) {
+        setRescheduleTarget(null);
+        loadData();
+      }
+    } catch {
+      // ignore
+    }
+  }
+
+  // Detecta se existe um horário seguido do mesmo cliente no mesmo dia (sugestão opcional para unir/estender)
+  const consecutiveNextById = useMemo(() => {
+    const map = new Map<string, AppointmentRecord>();
+    const confirmed = appointments.filter((a) => a.status === "confirmed");
+
+    for (const a of confirmed) {
+      const aStart = timeToMinutes(a.startTime);
+      const aEnd = timeToMinutes(a.endTime);
+
+      const nextCandidates = confirmed
+        .filter((b) => {
+          if (b.id === a.id || b.date !== a.date) return false;
+          const samePhone = a.phone && b.phone && a.phone === b.phone;
+          const sameName =
+            normalizeMatch(a.customerName) === normalizeMatch(b.customerName);
+          if (!samePhone && !sameName) return false;
+
+          const bStart = timeToMinutes(b.startTime);
+          // Horário seguido: começa após a.startTime e até 30 min depois de a.endTime
+          return bStart >= aStart && bStart <= aEnd + 30 && (bStart > aStart || b.id > a.id);
+        })
+        .sort((x, y) => timeToMinutes(x.startTime) - timeToMinutes(y.startTime));
+
+      if (nextCandidates.length > 0) {
+        map.set(a.id, nextCandidates[0]);
+      }
+    }
+
+    return map;
+  }, [appointments]);
+
+  async function handleMergeConsecutive(
+    first: AppointmentRecord,
+    second: AppointmentRecord
+  ) {
+    const startMin = timeToMinutes(first.startTime);
+    const secondEndMin = timeToMinutes(second.endTime);
+    const mergedEndMin = Math.max(
+      secondEndMin,
+      timeToMinutes(first.endTime) + second.durationMinutes
+    );
+    const newDuration = Math.min(480, Math.max(15, mergedEndMin - startMin));
+    const newEndTime = minutesToTime(startMin + newDuration);
+
+    const ok = confirm(
+      `Estender o horário de ${first.customerName} (${first.startTime} → ${newEndTime}, ${newDuration} min) e remover o agendamento seguido das ${second.startTime}?`
+    );
+    if (!ok) return;
+
+    setMergingId(first.id);
+    try {
+      const headers = await getAuthHeaders();
+      const patchRes = await fetch(`${apiBase}/admin/appointments/${first.id}`, {
+        method: "PATCH",
+        headers: { ...headers, "Content-Type": "application/json" },
+        body: JSON.stringify({ durationMinutes: newDuration }),
+      });
+      if (patchRes.ok) {
+        await fetch(`${apiBase}/admin/appointments/${second.id}`, {
+          method: "DELETE",
+          headers,
+        });
+        await loadData();
+      }
+    } finally {
+      setMergingId(null);
+    }
+  }
+
+  async function loadFreeSlotsForDate(targetDate: string) {
+    setFreeSlotsDate(targetDate);
+    setLoadingFreeSlots(true);
+    setFreeSlotsClosed(false);
+    setCopiedFreeSlots(false);
+    try {
+      const svcId = services[0]?.id ?? "geral";
+      const bId = barbers[0]?.id ?? "geral";
+      const params = new URLSearchParams({
+        date: targetDate,
+        serviceId: svcId,
+        barberId: bId,
+      });
+      const res = await fetch(`${apiBase}/availability?${params.toString()}`, {
+        cache: "no-store",
+      });
+      const data = await res.json();
+      if (res.ok) {
+        setFreeSlotsClosed(Boolean(data.closed));
+        const slotsArr: TimeSlotOption[] = Array.isArray(data.slots)
+          ? data.slots
+          : [];
+        setFreeSlotsList(
+          slotsArr.filter((s) => s.available).map((s) => s.time)
+        );
+      } else {
+        setFreeSlotsList([]);
+      }
+    } catch {
+      setFreeSlotsList([]);
+    } finally {
+      setLoadingFreeSlots(false);
+    }
+  }
+
+  function openFreeSlotsModal() {
+    const initial = getFortalezaNow().dateStr;
+    setFreeSlotsOpen(true);
+    loadFreeSlotsForDate(initial);
+  }
+
+  const freeSlotsMessage = useMemo(() => {
+    if (!freeSlotsDate) return "";
+    if (freeSlotsClosed) {
+      return `Olá! Na data *${formatDateBR(freeSlotsDate)}* a ${barbershopName} estará fechada. 💈`;
+    }
+    if (freeSlotsList.length === 0) {
+      return `Olá! Para *${formatDateBR(freeSlotsDate)}* já estamos com a agenda lotada na ${barbershopName}. 💈`;
+    }
+    const origin =
+      typeof window !== "undefined" ? window.location.origin : "";
+    return [
+      `*Horários disponíveis — ${barbershopName}* 💈`,
+      `📅 ${formatDateBR(freeSlotsDate)}`,
+      "",
+      `⏰ ${freeSlotsList.join(" • ")}`,
+      "",
+      "Escolha e solicite o seu aqui:",
+      `${origin}/${slug}/agendar`,
+    ].join("\n");
+  }, [freeSlotsDate, freeSlotsClosed, freeSlotsList, barbershopName, slug]);
+
+  async function handleCopyFreeSlots() {
+    if (!freeSlotsMessage) return;
+    try {
+      await navigator.clipboard.writeText(freeSlotsMessage);
+      setCopiedFreeSlots(true);
+      setTimeout(() => setCopiedFreeSlots(false), 2200);
+    } catch {
+      // ignore
+    }
+  }
+
+  const upcomingQuickDates = useMemo(() => getUpcomingOpenDates(7), []);
+
+  const todayStr = getFortalezaNow().dateStr;
+
+  const filtered = useMemo(() => {
+    if (filter === "today") {
+      return appointments.filter((a) => a.date === todayStr);
+    }
+    if (filter === "date" && pickedDate) {
+      return appointments.filter((a) => a.date === pickedDate);
+    }
+    if (filter === "upcoming") {
+      return appointments.filter(
+        (a) => a.status === "confirmed" && a.date >= todayStr
+      );
+    }
+    return appointments;
+  }, [appointments, filter, pickedDate, todayStr]);
+
+  return (
+    <div className="space-y-4">
+      {/* Topo com botão Novo Agendamento + Horários Livres */}
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <button
+          type="button"
+          onClick={openNewBookingModal}
+          className="flex-1 sm:flex-none inline-flex items-center justify-center gap-2 rounded-xl bg-orange-500 px-4 py-2.5 text-sm font-bold text-zinc-950 hover:bg-orange-400 active:scale-[0.99] transition cursor-pointer shadow-lg shadow-orange-950/40"
+        >
+          <Plus className="w-4 h-4 stroke-[3]" />
+          Cadastrar Horário
+        </button>
+
+        <button
+          type="button"
+          onClick={openFreeSlotsModal}
+          className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-emerald-500/40 bg-emerald-500/15 px-3.5 py-2.5 text-xs font-bold text-emerald-300 hover:bg-emerald-500 hover:text-zinc-950 transition cursor-pointer"
+        >
+          <Copy className="w-3.5 h-3.5" />
+          Horários Livres
+        </button>
+
+        <button
+          type="button"
+          onClick={loadData}
+          className="inline-flex items-center gap-1.5 rounded-xl border border-zinc-800 bg-zinc-900 px-3 py-2.5 text-xs font-semibold text-zinc-300 hover:border-orange-500/50 cursor-pointer"
+        >
+          <RefreshCw className={`w-3.5 h-3.5 ${loading ? "animate-spin" : ""}`} />
+        </button>
+      </div>
+
+      {/* Filtros */}
+      <div className="flex flex-wrap items-center gap-2">
+        {(
+          [
+            ["upcoming", "Próximos"],
+            ["today", "Hoje"],
+            ["all", `Todos (${appointments.length})`],
+          ] as const
+        ).map(([val, label]) => (
+          <button
+            key={val}
+            type="button"
+            onClick={() => setFilter(val)}
+            className={`px-3 py-1.5 rounded-full text-xs font-semibold border transition cursor-pointer ${
+              filter === val
+                ? "bg-orange-500 text-zinc-950 border-orange-500"
+                : "bg-zinc-900 text-zinc-400 border-zinc-800 hover:text-zinc-200"
+            }`}
+          >
+            {label}
+          </button>
+        ))}
+
+        <input
+          type="date"
+          value={pickedDate}
+          onChange={(e) => {
+            setPickedDate(e.target.value);
+            if (e.target.value) setFilter("date");
+          }}
+          className="rounded-full border border-zinc-800 bg-zinc-900 px-3 py-1 text-xs text-zinc-200 focus:border-orange-500 focus:outline-none"
+        />
+      </div>
+
+      {errorMsg && (
+        <div className="rounded-xl border border-red-500/30 bg-red-500/10 p-3 text-xs text-red-300 flex items-center gap-2">
+          <AlertCircle className="w-4 h-4 shrink-0" />
+          <span>{errorMsg}</span>
+        </div>
+      )}
+
+      {loading ? (
+        <div className="py-12 flex items-center justify-center gap-2 text-sm text-zinc-400">
+          <Loader2 className="w-5 h-5 animate-spin text-orange-500" />
+          Carregando agenda...
+        </div>
+      ) : filtered.length === 0 ? (
+        <div className="rounded-2xl border border-dashed border-zinc-800 bg-zinc-950/60 p-8 text-center text-xs text-zinc-400 space-y-2">
+          <p className="text-sm text-zinc-200 font-semibold">
+            Nenhum horário cadastrado neste filtro
+          </p>
+          <p>
+            Toque em <strong>Cadastrar Horário</strong> acima para colar uma mensagem do WhatsApp ou lançar manualmente.
+          </p>
+        </div>
+      ) : (
+        <div className="space-y-3">
+          {filtered.map((appt) => {
+            const isConfirmed = appt.status === "confirmed";
+            const waDigits = appt.phone.replace(/\D/g, "");
+            const waUrl = `https://wa.me/55${waDigits}?text=${encodeURIComponent(
+              renderMessageTemplate(templates.appointmentConfirm, {
+                barbershopName,
+                clientName: customersMap.get(appt.phone)?.name || appt.customerName,
+                clientPhone: formatPhoneDisplay(appt.phone),
+                clientCuts: cutsCountByPhone.get(appt.phone) ?? 1,
+                appointmentService: appt.serviceName,
+                appointmentDate: formatDateBR(appt.date),
+                appointmentTime: appt.startTime,
+                appointmentBarber: appt.barberName,
+              })
+            )}`;
+
+            return (
+              <div
+                key={appt.id}
+                className={`rounded-2xl border bg-zinc-950/90 p-4 space-y-3 ${
+                  isConfirmed
+                    ? "border-zinc-800"
+                    : "border-red-500/30 opacity-75"
+                }`}
+              >
+                <div className="flex items-start justify-between gap-2">
+                  <div>
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <span
+                        className={`inline-flex px-2 py-0.5 rounded-full text-[10px] font-bold uppercase ${
+                          isConfirmed
+                            ? "bg-emerald-500/15 text-emerald-400"
+                            : "bg-red-500/15 text-red-300"
+                        }`}
+                      >
+                        {isConfirmed ? "Confirmado" : "Cancelado"}
+                      </span>
+                      {isConfirmed && (
+                        <span
+                          className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold uppercase ${
+                            appt.paid
+                              ? "bg-emerald-500/20 text-emerald-300 border border-emerald-500/35"
+                              : "bg-amber-500/15 text-amber-300 border border-amber-500/30"
+                          }`}
+                        >
+                          <DollarSign className="w-3 h-3" />
+                          {appt.paid
+                            ? appt.paymentMethodName
+                              ? `Pago • ${appt.paymentMethodName}${
+                                  (appt.feePercent ?? 0) > 0
+                                    ? ` (-${String(appt.feePercent).replace(".", ",")}%)`
+                                    : ""
+                                }`
+                              : "Pago"
+                            : "A pagar"}
+                        </span>
+                      )}
+                    </div>
+                    <h3 className="text-base font-bold text-white mt-1">
+                      {appt.customerName}
+                    </h3>
+                    <p className="text-xs text-zinc-400">
+                      {appt.serviceName} • {appt.barberName}
+                    </p>
+                  </div>
+                  {appt.priceCents > 0 && (
+                    <span className="text-sm font-bold text-orange-400">
+                      {formatPriceBRL(appt.priceCents)}
+                    </span>
+                  )}
+                </div>
+
+                <div className="rounded-xl bg-zinc-900/70 border border-zinc-800/80 px-3 py-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-zinc-200">
+                  <span className="inline-flex items-center gap-1.5">
+                    <Calendar className="w-3.5 h-3.5 text-orange-500" />
+                    {formatDateBR(appt.date)}
+                  </span>
+                  <span className="inline-flex items-center gap-1.5 font-semibold text-white">
+                    <Clock className="w-3.5 h-3.5 text-orange-500" />
+                    {appt.startTime} - {appt.endTime} ({appt.durationMinutes}m)
+                  </span>
+                  <span className="inline-flex items-center gap-1.5 text-zinc-400">
+                    <User className="w-3.5 h-3.5 text-orange-500" />
+                    {formatPhoneDisplay(appt.phone)}
+                  </span>
+                </div>
+
+                {appt.notes && (
+                  <p className="text-xs text-zinc-400 italic">
+                    Obs: {appt.notes}
+                  </p>
+                )}
+
+                {/* Botão opcional quando o mesmo cliente tem 2 horários seguidos no mesmo dia */}
+                {(() => {
+                  const nextAppt = consecutiveNextById.get(appt.id);
+                  if (!nextAppt) return null;
+                  const startMin = timeToMinutes(appt.startTime);
+                  const mergedEnd = minutesToTime(
+                    Math.max(
+                      timeToMinutes(nextAppt.endTime),
+                      timeToMinutes(appt.endTime) + nextAppt.durationMinutes
+                    )
+                  );
+                  return (
+                    <div className="rounded-xl border border-orange-500/35 bg-orange-500/10 p-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 animate-fade-in-up">
+                      <p className="text-[11px] text-orange-200">
+                        Horário seguido detectado para{" "}
+                        <strong>{appt.customerName}</strong> ({nextAppt.startTime} – {nextAppt.endTime}).
+                      </p>
+                      <button
+                        type="button"
+                        disabled={mergingId === appt.id}
+                        onClick={() => handleMergeConsecutive(appt, nextAppt)}
+                        className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-orange-500 px-3 py-1.5 text-[11px] font-bold text-zinc-950 hover:bg-orange-400 disabled:opacity-50 shrink-0 cursor-pointer"
+                      >
+                        <GitMerge className="w-3.5 h-3.5" />
+                        {mergingId === appt.id
+                          ? "Unindo..."
+                          : `Estender até ${mergedEnd} e remover ${nextAppt.startTime}`}
+                      </button>
+                    </div>
+                  );
+                })()}
+
+                <div className="flex flex-wrap items-center gap-2 pt-1">
+                  {isConfirmed && (
+                    <button
+                      type="button"
+                      onClick={() => handleTogglePaid(appt)}
+                      className={`inline-flex items-center gap-1 rounded-lg border px-3 py-1.5 text-xs font-bold transition cursor-pointer ${
+                        appt.paid
+                          ? "border-emerald-500/40 bg-emerald-500/15 text-emerald-300 hover:bg-emerald-500/25"
+                          : "border-emerald-500/50 bg-emerald-500 text-zinc-950 hover:bg-emerald-400"
+                      }`}
+                    >
+                      <DollarSign className="w-3.5 h-3.5" />
+                      {appt.paid ? "Editar Pgto ✓" : "Marcar Pago"}
+                    </button>
+                  )}
+                  <a
+                    href={waUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-800 bg-zinc-900 px-3 py-1.5 text-xs font-medium text-emerald-400 hover:border-emerald-500/50 transition"
+                  >
+                    <MessageCircle className="w-3.5 h-3.5" />
+                    WhatsApp
+                  </a>
+                  {!customersMap.has(appt.phone) && (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        quickRegisterCustomer(appt.phone, appt.customerName)
+                      }
+                      className="inline-flex items-center gap-1 rounded-lg border border-orange-500/40 bg-orange-500/10 px-2.5 py-1.5 text-xs font-semibold text-orange-300 hover:bg-orange-500 hover:text-zinc-950 transition cursor-pointer"
+                    >
+                      <UserPlus className="w-3.5 h-3.5" />
+                      Salvar cliente
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setRescheduleTarget(appt);
+                      setRescheduleDate(appt.date);
+                      setRescheduleTime(appt.startTime);
+                      setRescheduleDuration(appt.durationMinutes || 30);
+                    }}
+                    className="rounded-lg border border-zinc-800 bg-zinc-900 px-3 py-1.5 text-xs text-zinc-200 hover:border-orange-500/50 cursor-pointer"
+                  >
+                    Remarcar / Tempo
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleToggleStatus(appt)}
+                    className="rounded-lg border border-zinc-800 bg-zinc-900 px-3 py-1.5 text-xs text-zinc-300 hover:border-amber-500/50 cursor-pointer"
+                  >
+                    {isConfirmed ? "Cancelar" : "Reativar"}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleDelete(appt)}
+                    className="ml-auto p-1.5 rounded-lg text-zinc-500 hover:text-red-400 cursor-pointer"
+                    aria-label="Excluir"
+                  >
+                    <Trash2 className="w-4 h-4" />
+                  </button>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      )}
+
+      {/* MODAL: CADASTRAR HORÁRIO (PARSER WHATSAPP + MANUAL) */}
+      {createOpen && (
+        <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/85 backdrop-blur-sm p-0 sm:p-4">
+          <div className="w-full max-w-lg rounded-t-3xl sm:rounded-2xl border border-zinc-800 bg-zinc-950 p-5 sm:p-6 max-h-[92vh] overflow-y-auto space-y-4">
+            <div className="flex items-center justify-between gap-2">
+              <div>
+                <h3 className="font-display text-xl uppercase tracking-wide text-white">
+                  Cadastrar Horário
+                </h3>
+                <p className="text-xs text-zinc-400">
+                  Cole a mensagem do cliente do WhatsApp ou preencha na mão.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setCreateOpen(false)}
+                className="w-8 h-8 rounded-lg border border-zinc-800 text-zinc-400 hover:text-white flex items-center justify-center cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            {/* Bloco Parser WhatsApp */}
+            <div className="rounded-xl border border-orange-500/30 bg-orange-500/5 p-3.5 space-y-2.5">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-xs font-bold uppercase tracking-wider text-orange-400">
+                  Leitor de Mensagem do WhatsApp
+                </span>
+                <button
+                  type="button"
+                  onClick={handlePasteFromClipboard}
+                  className="inline-flex items-center gap-1.5 rounded-lg bg-orange-500/20 border border-orange-500/40 px-2.5 py-1 text-[11px] font-bold text-orange-200 hover:bg-orange-500 hover:text-zinc-950 transition cursor-pointer"
+                >
+                  <ClipboardPaste className="w-3.5 h-3.5" />
+                  Colar e Ler
+                </button>
+              </div>
+
+              <textarea
+                rows={4}
+                value={rawWhatsappText}
+                onChange={(e) => setRawWhatsappText(e.target.value)}
+                onPaste={(e) => {
+                  const pasted = e.clipboardData.getData("text");
+                  if (pasted) {
+                    setTimeout(() => applyParsedMessage(pasted), 30);
+                  }
+                }}
+                placeholder="Cole aqui a mensagem enviada pelo cliente no WhatsApp..."
+                className="w-full rounded-xl border border-zinc-800 bg-zinc-900/90 p-2.5 text-xs text-white placeholder:text-zinc-500 focus:border-orange-500 focus:outline-none"
+              />
+
+              <button
+                type="button"
+                onClick={() => applyParsedMessage(rawWhatsappText)}
+                className="w-full rounded-lg border border-zinc-700 bg-zinc-900 py-1.5 text-xs font-semibold text-zinc-200 hover:border-orange-500/60 cursor-pointer"
+              >
+                Interpretar mensagem colada
+              </button>
+
+              {parseFeedback && (
+                <div
+                  className={`flex items-start gap-2 rounded-lg p-2.5 text-xs border ${
+                    parseFeedback.type === "success"
+                      ? "bg-emerald-500/10 border-emerald-500/30 text-emerald-300"
+                      : "bg-amber-500/10 border-amber-500/40 text-amber-200"
+                  }`}
+                >
+                  {parseFeedback.type === "success" ? (
+                    <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5" />
+                  ) : (
+                    <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+                  )}
+                  <span>{parseFeedback.text}</span>
+                </div>
+              )}
+            </div>
+
+            {/* Formulário (preenchido pelo parser ou na mão) */}
+            <form onSubmit={handleCreateSubmit} className="space-y-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div className="space-y-1">
+                  <label className="text-xs text-zinc-300">Cliente *</label>
+                  <input
+                    type="text"
+                    required
+                    value={customerName}
+                    onChange={(e) => setCustomerName(e.target.value)}
+                    placeholder="Nome do cliente"
+                    className="w-full rounded-xl border border-zinc-800 bg-zinc-900 px-3 py-2 text-sm text-white focus:border-orange-500 focus:outline-none"
+                  />
+                </div>
+                <div className="space-y-1">
+                  <label className="text-xs text-zinc-300">Telefone com DDD *</label>
+                  <input
+                    type="tel"
+                    required
+                    value={phoneInput}
+                    onChange={(e) => {
+                      const formatted = formatPhoneInput(e.target.value);
+                      setPhoneInput(formatted);
+                      const norm = normalizePhone(formatted);
+                      const known = customersMap.get(norm);
+                      if (known && !customerName.trim()) {
+                        setCustomerName(known.name);
+                      }
+                    }}
+                    placeholder="(85) 99999-9999"
+                    className="w-full rounded-xl border border-zinc-800 bg-zinc-900 px-3 py-2 text-sm text-white focus:border-orange-500 focus:outline-none"
+                  />
+                </div>
+              </div>
+
+              {/* Detecção automática de cliente recorrente ou novo cliente */}
+              {validFormPhone && (
+                matchedCustomer ? (
+                  <div className="rounded-xl border border-emerald-500/35 bg-emerald-500/10 px-3 py-2 text-xs text-emerald-300 flex items-center justify-between gap-2 animate-fade-in-up">
+                    <span className="flex items-center gap-2">
+                      <UserCheck className="w-4 h-4 shrink-0" />
+                      <span>
+                        Cliente cadastrado: <strong>{matchedCustomer.name}</strong> ({matchedPreviousCuts} {matchedPreviousCuts === 1 ? "corte" : "cortes"})
+                      </span>
+                    </span>
+                    {customerName.trim() !== matchedCustomer.name && (
+                      <button
+                        type="button"
+                        onClick={() => setCustomerName(matchedCustomer.name)}
+                        className="underline font-bold cursor-pointer shrink-0"
+                      >
+                        Usar nome
+                      </button>
+                    )}
+                  </div>
+                ) : (
+                  <label className="rounded-xl border border-orange-500/35 bg-orange-500/10 px-3 py-2.5 text-xs text-orange-200 flex items-start gap-2.5 cursor-pointer animate-fade-in-up">
+                    <input
+                      type="checkbox"
+                      checked={saveNewCustomer}
+                      onChange={(e) => setSaveNewCustomer(e.target.checked)}
+                      className="mt-0.5"
+                    />
+                    <span>
+                      <strong className="text-orange-300 block">
+                        Novo número detectado!
+                      </strong>
+                      Cadastrar este cliente na base para lembrar o nome e contar no ranking de fidelidade.
+                    </span>
+                  </label>
+                )
+              )}
+
+              <div className="space-y-2">
+                <div className="grid grid-cols-3 gap-2.5">
+                  <div className="space-y-1">
+                    <label className="text-xs text-zinc-300">Data *</label>
+                    <input
+                      type="date"
+                      required
+                      value={date}
+                      onChange={(e) => setDate(e.target.value)}
+                      className="w-full rounded-xl border border-zinc-800 bg-zinc-900 px-2.5 py-2 text-xs text-white focus:border-orange-500 focus:outline-none"
+                    />
+                  </div>
+                  <div className="space-y-1">
+                    <label className="text-xs text-zinc-300">Início *</label>
+                    <input
+                      type="time"
+                      required
+                      value={startTime}
+                      onChange={(e) => {
+                        setStartTime(e.target.value);
+                        setEndTime(
+                          computeDefaultEndTime(e.target.value, selectedServiceIds)
+                        );
+                      }}
+                      className="w-full rounded-xl border border-zinc-800 bg-zinc-900 px-2.5 py-2 text-xs text-white focus:border-orange-500 focus:outline-none"
+                    />
+                  </div>
+                  <div className="space-y-1">
+                    <label className="text-xs text-zinc-300">Término *</label>
+                    <input
+                      type="time"
+                      required
+                      value={endTime}
+                      onChange={(e) => setEndTime(e.target.value)}
+                      className="w-full rounded-xl border border-zinc-800 bg-zinc-900 px-2.5 py-2 text-xs text-white focus:border-orange-500 focus:outline-none"
+                    />
+                  </div>
+                </div>
+
+                {startTime && (
+                  <div className="space-y-1.5">
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <span className="text-[11px] text-zinc-400">Tempo:</span>
+                      {[
+                        { label: "30m", min: 30 },
+                        { label: "45m", min: 45 },
+                        { label: "1h", min: 60 },
+                        { label: "1h30", min: 90 },
+                        { label: "2h", min: 120 },
+                      ].map((opt) => {
+                        const targetEnd = minutesToTime(
+                          timeToMinutes(startTime) + opt.min
+                        );
+                        const active = endTime === targetEnd;
+                        return (
+                          <button
+                            key={opt.min}
+                            type="button"
+                            onClick={() => setEndTime(targetEnd)}
+                            className={`px-2 py-1 rounded-lg text-[11px] font-bold border cursor-pointer ${
+                              active
+                                ? "bg-orange-500 text-zinc-950 border-orange-500"
+                                : "bg-zinc-900 text-zinc-300 border-zinc-800 hover:border-orange-500/50"
+                            }`}
+                          >
+                            {opt.label}
+                          </button>
+                        );
+                      })}
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const base = endTime
+                            ? timeToMinutes(endTime)
+                            : timeToMinutes(startTime) + 30;
+                          setEndTime(minutesToTime(base + 30));
+                        }}
+                        className="px-2 py-1 rounded-lg text-[11px] font-bold border border-orange-500/40 bg-orange-500/15 text-orange-300 cursor-pointer"
+                      >
+                        +30m
+                      </button>
+                    </div>
+                    {endTime && timeToMinutes(endTime) > timeToMinutes(startTime) && (
+                      <p className="text-[11px] text-orange-300">
+                        Bloqueia de <strong>{startTime}</strong> até{" "}
+                        <strong>{endTime}</strong> (
+                        {timeToMinutes(endTime) - timeToMinutes(startTime)} min)
+                        {selectedServicesSummary.count > 0 && (
+                          <>
+                            {" "}• Total:{" "}
+                            <strong>
+                              {formatPriceBRL(selectedServicesSummary.totalPriceCents)}
+                            </strong>
+                          </>
+                        )}
+                      </p>
+                    )}
+                  </div>
+                )}
+              </div>
+
+              {services.length > 0 && (
+                <div className="space-y-2">
+                  <div className="flex items-center justify-between gap-2">
+                    <label className="text-xs text-zinc-300">
+                      Serviços (selecione 1 ou mais)
+                    </label>
+                    {selectedServicesSummary.count > 0 && (
+                      <span className="text-xs font-bold text-orange-400">
+                        {selectedServicesSummary.count}{" "}
+                        {selectedServicesSummary.count === 1
+                          ? "serviço"
+                          : "serviços"}{" "}
+                        • {formatPriceBRL(selectedServicesSummary.totalPriceCents)}
+                      </span>
+                    )}
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                    {services.map((s) => {
+                      const checked = selectedServiceIds.includes(s.id);
+                      return (
+                        <button
+                          key={s.id}
+                          type="button"
+                          onClick={() => toggleSelectedService(s.id)}
+                          className={`text-left rounded-xl border p-2.5 transition cursor-pointer flex items-center justify-between gap-2 ${
+                            checked
+                              ? "border-orange-500 bg-orange-500/15"
+                              : "border-zinc-800 bg-zinc-900/70 hover:border-zinc-700"
+                          }`}
+                        >
+                          <div className="min-w-0">
+                            <p className="text-xs font-bold text-white truncate">
+                              {checked ? "✓ " : ""}
+                              {s.name}
+                            </p>
+                            <p className="text-[11px] text-zinc-400">
+                              {s.durationMinutes}m •{" "}
+                              <span className="text-orange-400 font-semibold">
+                                {formatPriceBRL(s.priceCents)}
+                              </span>
+                            </p>
+                          </div>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+
+              {barbers.length > 0 && (
+                <div className="space-y-1">
+                  <label className="text-xs text-zinc-300">Profissional</label>
+                  <select
+                    value={barberId}
+                    onChange={(e) => setBarberId(e.target.value)}
+                    className="w-full rounded-xl border border-zinc-800 bg-zinc-900 px-3 py-2 text-sm text-white focus:border-orange-500 focus:outline-none"
+                  >
+                    {barbers.map((b) => (
+                      <option key={b.id} value={b.id}>
+                        {b.name}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              )}
+
+              <div className="space-y-1">
+                <label className="text-xs text-zinc-300">Observação</label>
+                <input
+                  type="text"
+                  value={notes}
+                  onChange={(e) => setNotes(e.target.value)}
+                  placeholder="Opcional"
+                  className="w-full rounded-xl border border-zinc-800 bg-zinc-900 px-3 py-2 text-sm text-white focus:border-orange-500 focus:outline-none"
+                />
+              </div>
+
+              {formError && (
+                <div className="rounded-xl border border-red-500/30 bg-red-500/10 p-2.5 text-xs text-red-300">
+                  {formError}
+                </div>
+              )}
+
+              <button
+                type="submit"
+                disabled={submitting}
+                className="w-full rounded-xl bg-orange-500 py-3 text-sm font-bold text-zinc-950 hover:bg-orange-400 disabled:opacity-50 cursor-pointer"
+              >
+                {submitting ? "Salvando..." : "Salvar e Bloquear Horário no Site"}
+              </button>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* MODAL HORÁRIOS LIVRES (COPIAR E ENVIAR NO WHATSAPP) */}
+      {freeSlotsOpen && (
+        <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/85 backdrop-blur-sm p-0 sm:p-4">
+          <div className="w-full max-w-md rounded-t-3xl sm:rounded-2xl border border-zinc-800 bg-zinc-950 p-5 space-y-4 max-h-[90vh] overflow-y-auto">
+            <div className="flex items-center justify-between gap-2">
+              <div>
+                <h3 className="font-display text-lg uppercase text-white">
+                  Horários Disponíveis
+                </h3>
+                <p className="text-xs text-zinc-400">
+                  Veja os horários sem agendamento e copie para enviar no WhatsApp.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setFreeSlotsOpen(false)}
+                className="text-zinc-400 hover:text-white cursor-pointer"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            {/* Atalhos de datas + date picker */}
+            <div className="flex gap-1.5 overflow-x-auto pb-1 no-scrollbar">
+              {upcomingQuickDates.map((d) => {
+                const active = freeSlotsDate === d.date;
+                return (
+                  <button
+                    key={d.date}
+                    type="button"
+                    onClick={() => loadFreeSlotsForDate(d.date)}
+                    className={`shrink-0 rounded-xl px-3 py-1.5 text-xs font-bold border transition cursor-pointer ${
+                      active
+                        ? "bg-orange-500 text-zinc-950 border-orange-500"
+                        : "bg-zinc-900 text-zinc-300 border-zinc-800 hover:border-zinc-700"
+                    }`}
+                  >
+                    {d.isToday ? "Hoje" : `${d.weekdayShort} ${d.dayNumber}/${d.date.slice(5, 7)}`}
+                  </button>
+                );
+              })}
+            </div>
+
+            <div className="flex items-center gap-2">
+              <label className="text-xs text-zinc-400 shrink-0">Outra data:</label>
+              <input
+                type="date"
+                value={freeSlotsDate}
+                onChange={(e) => {
+                  if (e.target.value) loadFreeSlotsForDate(e.target.value);
+                }}
+                className="flex-1 rounded-xl border border-zinc-800 bg-zinc-900 px-3 py-1.5 text-xs text-white"
+              />
+            </div>
+
+            {/* Grade de horários livres */}
+            {loadingFreeSlots ? (
+              <div className="py-8 flex items-center justify-center gap-2 text-xs text-zinc-400">
+                <Loader2 className="w-4 h-4 animate-spin text-orange-500" />
+                Verificando horários livres...
+              </div>
+            ) : freeSlotsClosed ? (
+              <div className="rounded-xl border border-zinc-800 bg-zinc-900/50 p-4 text-center text-xs text-zinc-400">
+                Barbearia fechada nesta data.
+              </div>
+            ) : freeSlotsList.length === 0 ? (
+              <div className="rounded-xl border border-zinc-800 bg-zinc-900/50 p-4 text-center text-xs text-amber-300">
+                Nenhum horário livre restante nesta data (agenda lotada).
+              </div>
+            ) : (
+              <div className="space-y-3">
+                <div className="flex flex-wrap gap-1.5">
+                  {freeSlotsList.map((time) => (
+                    <span
+                      key={time}
+                      className="px-2.5 py-1 rounded-lg bg-emerald-500/15 border border-emerald-500/35 text-xs font-bold text-emerald-300"
+                    >
+                      {time}
+                    </span>
+                  ))}
+                </div>
+
+                <pre className="text-[11px] text-zinc-300 whitespace-pre-wrap font-sans bg-zinc-900/80 rounded-xl p-3 border border-zinc-800 leading-relaxed">
+                  {freeSlotsMessage}
+                </pre>
+              </div>
+            )}
+
+            <div className="grid grid-cols-2 gap-2.5 pt-1">
+              <button
+                type="button"
+                disabled={loadingFreeSlots || !freeSlotsMessage}
+                onClick={handleCopyFreeSlots}
+                className="inline-flex items-center justify-center gap-2 rounded-xl bg-orange-500 py-3 px-4 text-xs font-bold text-zinc-950 hover:bg-orange-400 disabled:opacity-50 transition cursor-pointer"
+              >
+                {copiedFreeSlots ? (
+                  <>
+                    <Check className="w-4 h-4 stroke-[3]" />
+                    Copiado!
+                  </>
+                ) : (
+                  <>
+                    <Copy className="w-4 h-4" />
+                    Copiar horários
+                  </>
+                )}
+              </button>
+
+              <a
+                href={`https://api.whatsapp.com/send?text=${encodeURIComponent(freeSlotsMessage)}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#25D366] py-3 px-4 text-xs font-bold text-zinc-950 hover:brightness-110 transition"
+              >
+                <MessageCircle className="w-4 h-4" />
+                Enviar WhatsApp
+              </a>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* MODAL CONFIRMAR / MODIFICAR PAGAMENTO */}
+      {payModalTarget && (
+        <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/85 p-0 sm:p-4">
+          <div className="w-full max-w-md rounded-t-3xl sm:rounded-2xl border border-zinc-800 bg-zinc-950 p-5 space-y-4">
+            <div className="flex items-center justify-between gap-2">
+              <div>
+                <h3 className="font-display text-lg uppercase text-white">
+                  {payModalTarget.paid
+                    ? "Modificar Pagamento"
+                    : "Confirmar Pagamento"}
+                </h3>
+                <p className="text-xs text-zinc-400">
+                  {payModalTarget.customerName} •{" "}
+                  <strong className="text-orange-400">
+                    {formatPriceBRL(payModalTarget.priceCents)}
+                  </strong>
+                  {payModalTarget.paid && (
+                    <span className="text-emerald-400">
+                      {" "}• Atual:{" "}
+                      {payModalTarget.paymentMethodName || "Sem forma (0%)"}
+                    </span>
+                  )}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setPayModalTarget(null)}
+                className="text-zinc-400 hover:text-white cursor-pointer"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            {/* Opção rápida sem escolher forma (0% de taxa) */}
+            <button
+              type="button"
+              disabled={savingPayment}
+              onClick={() => confirmMarkAsPaid(payModalTarget)}
+              className="w-full rounded-xl bg-emerald-500 py-3 px-4 text-sm font-bold text-zinc-950 hover:bg-emerald-400 disabled:opacity-50 transition cursor-pointer"
+            >
+              {savingPayment
+                ? "Salvando..."
+                : payModalTarget.paid
+                  ? "Pago sem forma / 0% taxa"
+                  : "Apenas Marcar como Pago (0% taxa)"}
+            </button>
+
+            {paymentMethods.length > 0 && (
+              <div className="space-y-2">
+                <p className="text-[11px] font-semibold uppercase tracking-wider text-zinc-400">
+                  {payModalTarget.paid
+                    ? "Alterar forma de pagamento"
+                    : "Ou escolha a forma de pagamento (opcional)"}
+                </p>
+                <div className="grid grid-cols-2 gap-2">
+                  {paymentMethods.map((pm) => {
+                    const feeCents = Math.round(
+                      (payModalTarget.priceCents || 0) * (pm.feePercent / 100)
+                    );
+                    const netCents = Math.max(
+                      0,
+                      (payModalTarget.priceCents || 0) - feeCents
+                    );
+                    const isCurrent =
+                      payModalTarget.paid &&
+                      (payModalTarget.paymentMethodId === pm.id ||
+                        payModalTarget.paymentMethodName === pm.name);
+                    return (
+                      <button
+                        key={pm.id}
+                        type="button"
+                        disabled={savingPayment}
+                        onClick={() => confirmMarkAsPaid(payModalTarget, pm)}
+                        className={`text-left rounded-xl border p-3 transition cursor-pointer space-y-0.5 ${
+                          isCurrent
+                            ? "border-emerald-500 bg-emerald-500/15"
+                            : "border-zinc-800 bg-zinc-900/80 hover:border-orange-500/60"
+                        }`}
+                      >
+                        <p className="text-xs font-bold text-white truncate">
+                          {pm.name} {isCurrent && "✓"}
+                        </p>
+                        <p className="text-[11px] text-orange-400 font-semibold">
+                          Taxa: {pm.feePercent.toString().replace(".", ",")}%
+                        </p>
+                        {payModalTarget.priceCents > 0 && (
+                          <p className="text-[10px] text-emerald-400">
+                            Líquido: {formatPriceBRL(netCents)}
+                          </p>
+                        )}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+
+            {payModalTarget.paid && (
+              <button
+                type="button"
+                disabled={savingPayment}
+                onClick={() => handleUnmarkPaid(payModalTarget)}
+                className="w-full rounded-xl border border-red-500/40 bg-red-500/10 py-2.5 px-4 text-xs font-bold text-red-300 hover:bg-red-500/20 disabled:opacity-50 transition cursor-pointer"
+              >
+                Desmarcar como Pago (voltar para A pagar)
+              </button>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* MODAL REMARCAR / ALTERAR DURAÇÃO */}
+      {rescheduleTarget && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4">
+          <form
+            onSubmit={handleSaveReschedule}
+            className="w-full max-w-sm rounded-2xl border border-zinc-800 bg-zinc-950 p-5 space-y-4"
+          >
+            <div>
+              <h3 className="font-display text-lg uppercase text-white">
+                Editar Horário &amp; Tempo
+              </h3>
+              <p className="text-xs text-zinc-400">
+                {rescheduleTarget.customerName} • {rescheduleTarget.serviceName}
+              </p>
+            </div>
+            <div className="grid grid-cols-2 gap-3">
+              <div className="space-y-1">
+                <label className="text-[11px] text-zinc-400">Data</label>
+                <input
+                  type="date"
+                  required
+                  value={rescheduleDate}
+                  onChange={(e) => setRescheduleDate(e.target.value)}
+                  className="w-full rounded-xl border border-zinc-800 bg-zinc-900 px-3 py-2 text-sm text-white"
+                />
+              </div>
+              <div className="space-y-1">
+                <label className="text-[11px] text-zinc-400">Início</label>
+                <input
+                  type="time"
+                  required
+                  value={rescheduleTime}
+                  onChange={(e) => setRescheduleTime(e.target.value)}
+                  className="w-full rounded-xl border border-zinc-800 bg-zinc-900 px-3 py-2 text-sm text-white"
+                />
+              </div>
+            </div>
+
+            <div className="space-y-2">
+              <div className="flex items-center justify-between text-xs">
+                <label className="text-zinc-300 font-medium">
+                  Duração (minutos)
+                </label>
+                {rescheduleTime && (
+                  <span className="text-orange-400 font-bold">
+                    Termina às{" "}
+                    {minutesToTime(
+                      timeToMinutes(rescheduleTime) + rescheduleDuration
+                    )}
+                  </span>
+                )}
+              </div>
+              <input
+                type="number"
+                min={10}
+                max={480}
+                step={5}
+                required
+                value={rescheduleDuration}
+                onChange={(e) =>
+                  setRescheduleDuration(
+                    Math.min(480, Math.max(10, Number(e.target.value) || 30))
+                  )
+                }
+                className="w-full rounded-xl border border-zinc-800 bg-zinc-900 px-3 py-2 text-sm text-white"
+              />
+              <div className="flex flex-wrap gap-1.5">
+                {[30, 45, 60, 90, 120].map((m) => (
+                  <button
+                    key={m}
+                    type="button"
+                    onClick={() => setRescheduleDuration(m)}
+                    className={`px-2.5 py-1 rounded-lg text-[11px] font-bold border cursor-pointer ${
+                      rescheduleDuration === m
+                        ? "bg-orange-500 text-zinc-950 border-orange-500"
+                        : "bg-zinc-900 text-zinc-300 border-zinc-800"
+                    }`}
+                  >
+                    {m}m
+                  </button>
+                ))}
+                <button
+                  type="button"
+                  onClick={() =>
+                    setRescheduleDuration((d) => Math.min(480, d + 30))
+                  }
+                  className="px-2.5 py-1 rounded-lg text-[11px] font-bold border border-orange-500/40 bg-orange-500/15 text-orange-300 cursor-pointer"
+                >
+                  +30m
+                </button>
+              </div>
+            </div>
+
+            <div className="flex justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setRescheduleTarget(null)}
+                className="rounded-xl border border-zinc-800 px-4 py-2 text-xs text-zinc-300 cursor-pointer"
+              >
+                Cancelar
+              </button>
+              <button
+                type="submit"
+                className="rounded-xl bg-orange-500 px-4 py-2 text-xs font-bold text-zinc-950 cursor-pointer"
+              >
+                Salvar alterações
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
+    </div>
+  );
+}

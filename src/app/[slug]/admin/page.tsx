@@ -1,0 +1,392 @@
+"use client";
+
+import { Suspense, useCallback, useEffect, useState } from "react";
+import Link from "next/link";
+import { useParams } from "next/navigation";
+import {
+  onAuthStateChanged,
+  signInWithPopup,
+  signOut,
+  type User,
+} from "firebase/auth";
+import {
+  BarChart3,
+  CalendarDays,
+  ExternalLink,
+  Images,
+  Loader2,
+  LogOut,
+  Scissors,
+  Settings,
+  ShieldAlert,
+  ShieldCheck,
+  Users,
+} from "lucide-react";
+import { AdminAccessTab } from "@/components/admin/AdminAccessTab";
+import { AdminAgendaTab } from "@/components/admin/AdminAgendaTab";
+import { AdminCatalogTab } from "@/components/admin/AdminCatalogTab";
+import { AdminCustomersTab } from "@/components/admin/AdminCustomersTab";
+import { AdminDashboardTab } from "@/components/admin/AdminDashboardTab";
+import { AdminGalleryTab } from "@/components/admin/AdminGalleryTab";
+import { createGoogleProvider, getClientAuth } from "@/lib/firebase-client";
+import type { TenantRecord } from "@/lib/tenants-store";
+
+type AdminTab =
+  | "dashboard"
+  | "agenda"
+  | "customers"
+  | "catalog"
+  | "gallery"
+  | "config";
+
+function TenantAdminContent() {
+  const params = useParams<{ slug: string }>();
+  const slug = String(params?.slug ?? "");
+
+  const [firebaseUser, setFirebaseUser] = useState<User | null>(null);
+  const [authReady, setAuthReady] = useState(false);
+  const [signingIn, setSigningIn] = useState(false);
+
+  const [verifying, setVerifying] = useState(false);
+  const [authorized, setAuthorized] = useState(false);
+  const [isSuperAdmin, setIsSuperAdmin] = useState(false);
+  const [tenant, setTenant] = useState<TenantRecord | null>(null);
+  const [accessError, setAccessError] = useState("");
+  const [activeTab, setActiveTab] = useState<AdminTab>("dashboard");
+
+  const getAuthHeaders = useCallback(async (): Promise<Record<string, string>> => {
+    const auth = await getClientAuth();
+    const user = auth?.currentUser;
+    if (!user) return {};
+    const token = await user.getIdToken();
+    return { Authorization: `Bearer ${token}` };
+  }, []);
+
+  const verifyAccess = useCallback(async () => {
+    if (!slug) return;
+    setVerifying(true);
+    setAccessError("");
+    try {
+      const headers = await getAuthHeaders();
+      const res = await fetch(
+        `/api/t/${encodeURIComponent(slug)}/admin/access`,
+        {
+          headers,
+          cache: "no-store",
+        }
+      );
+      const data = await res.json();
+      if (!res.ok) {
+        setAuthorized(false);
+        setTenant(null);
+        setAccessError(data.error || "Acesso não autorizado para esta barbearia.");
+        return;
+      }
+      setAuthorized(true);
+      setIsSuperAdmin(Boolean(data.user?.isSuperAdmin));
+      setTenant(data.tenant as TenantRecord);
+    } catch (err) {
+      setAuthorized(false);
+      setAccessError(
+        err instanceof Error ? err.message : "Erro ao verificar permissão."
+      );
+    } finally {
+      setVerifying(false);
+    }
+  }, [slug, getAuthHeaders]);
+
+  useEffect(() => {
+    let unsub: (() => void) | undefined;
+    getClientAuth().then((auth) => {
+      if (!auth) {
+        setAuthReady(true);
+        return;
+      }
+      unsub = onAuthStateChanged(auth, (user) => {
+        setFirebaseUser(user);
+        setAuthReady(true);
+        if (user) {
+          verifyAccess();
+        } else {
+          setAuthorized(false);
+          setTenant(null);
+          setAccessError("");
+        }
+      });
+    });
+    return () => {
+      if (unsub) unsub();
+    };
+  }, [verifyAccess]);
+
+  async function handleGoogleLogin() {
+    setSigningIn(true);
+    setAccessError("");
+    try {
+      const auth = await getClientAuth();
+      if (!auth) throw new Error("Firebase Auth não configurado.");
+      await signInWithPopup(auth, createGoogleProvider());
+    } catch (err) {
+      setAccessError(
+        err instanceof Error ? err.message : "Erro ao fazer login com Google."
+      );
+    } finally {
+      setSigningIn(false);
+    }
+  }
+
+  async function handleLogout() {
+    const auth = await getClientAuth();
+    if (auth) await signOut(auth);
+  }
+
+  if (!authReady || (firebaseUser && verifying && !authorized)) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-[#0a0a0b] text-zinc-400 gap-2.5">
+        <Loader2 className="w-5 h-5 animate-spin text-orange-500" />
+        Verificando acesso...
+      </div>
+    );
+  }
+
+  if (!firebaseUser) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-[#0a0a0b] p-4">
+        <div className="w-full max-w-md rounded-3xl border border-zinc-800 bg-zinc-950 p-7 space-y-6 text-center shadow-2xl">
+          <div className="w-14 h-14 rounded-2xl bg-orange-500/15 border border-orange-500/35 text-orange-400 flex items-center justify-center mx-auto">
+            <Scissors className="w-7 h-7" />
+          </div>
+          <div className="space-y-1.5">
+            <h1 className="font-display text-2xl uppercase tracking-wide text-white">
+              Painel Administrativo
+            </h1>
+            <p className="text-xs font-mono text-orange-400">/{slug}</p>
+            <p className="text-xs text-zinc-400 pt-1">
+              Entre com uma conta Google autorizada para gerenciar esta barbearia.
+            </p>
+          </div>
+          {accessError && (
+            <div className="rounded-xl border border-red-500/30 bg-red-500/10 p-3 text-xs text-red-300">
+              {accessError}
+            </div>
+          )}
+          <button
+            type="button"
+            onClick={handleGoogleLogin}
+            disabled={signingIn}
+            className="w-full inline-flex items-center justify-center gap-2 rounded-2xl bg-orange-500 px-5 py-3.5 text-sm font-extrabold text-zinc-950 hover:bg-orange-400 transition cursor-pointer disabled:opacity-60"
+          >
+            {signingIn ? (
+              <Loader2 className="w-4 h-4 animate-spin" />
+            ) : (
+              <ShieldCheck className="w-4 h-4" />
+            )}
+            Entrar com Conta Google
+          </button>
+          <Link
+            href={`/${slug}`}
+            className="inline-block text-xs text-zinc-500 hover:text-zinc-300 transition"
+          >
+            ← Voltar para a barbearia
+          </Link>
+        </div>
+      </div>
+    );
+  }
+
+  if (!authorized || !tenant) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-[#0a0a0b] p-4">
+        <div className="w-full max-w-md rounded-3xl border border-red-500/30 bg-zinc-950 p-7 space-y-5 text-center">
+          <ShieldAlert className="w-12 h-12 text-red-400 mx-auto" />
+          <div className="space-y-1.5">
+            <h1 className="font-display text-2xl uppercase text-white">
+              Acesso Negado
+            </h1>
+            <p className="text-xs text-red-300">
+              {accessError || "Seu e-mail não tem permissão para acessar esta barbearia."}
+            </p>
+            <p className="text-[11px] text-zinc-500">
+              Logado como: {firebaseUser.email}
+            </p>
+          </div>
+          <div className="flex items-center justify-center gap-2">
+            <button
+              type="button"
+              onClick={handleLogout}
+              className="inline-flex items-center gap-2 rounded-xl border border-zinc-700 bg-zinc-900 px-4 py-2 text-xs font-semibold text-zinc-200 hover:text-white cursor-pointer"
+            >
+              <LogOut className="w-3.5 h-3.5" />
+              Trocar Conta
+            </button>
+            <Link
+              href={`/${slug}`}
+              className="rounded-xl bg-orange-500 px-4 py-2 text-xs font-bold text-zinc-950"
+            >
+              Ver Site
+            </Link>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  const tabs: Array<{
+    id: AdminTab;
+    label: string;
+    icon: React.ComponentType<{ className?: string }>;
+  }> = [
+    { id: "dashboard", label: "Painel", icon: BarChart3 },
+    { id: "agenda", label: "Agenda", icon: CalendarDays },
+    { id: "customers", label: "Clientes", icon: Users },
+    { id: "catalog", label: "Catálogo", icon: Scissors },
+    { id: "gallery", label: "Fotos", icon: Images },
+    { id: "config", label: "Config", icon: Settings },
+  ];
+
+  return (
+    <div className="min-h-screen bg-[#0a0a0b] text-zinc-100 pb-24">
+      {/* Topbar PWA */}
+      <header className="sticky top-0 z-30 border-b border-zinc-800/80 bg-zinc-950/90 backdrop-blur-md">
+        <div className="max-w-4xl mx-auto px-4 h-15 py-2.5 flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <div className="w-9 h-9 rounded-xl overflow-hidden border border-orange-500/35 bg-zinc-900 flex items-center justify-center shrink-0">
+              {tenant.logoUrl ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  src={tenant.logoUrl}
+                  alt={tenant.name}
+                  className="w-full h-full object-cover"
+                />
+              ) : (
+                <Scissors className="w-4 h-4 text-orange-400" />
+              )}
+            </div>
+            <div className="min-w-0">
+              <p className="font-display text-base uppercase tracking-wide text-white leading-tight truncate">
+                {tenant.name}
+              </p>
+              <p className="text-[10px] text-zinc-400 truncate">
+                {firebaseUser.email}
+              </p>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-1.5 shrink-0">
+            {isSuperAdmin && (
+              <Link
+                href="/master"
+                className="inline-flex items-center gap-1 rounded-xl border border-orange-500/40 bg-orange-500/15 px-2.5 py-1.5 text-[11px] font-bold text-orange-300 hover:bg-orange-500 hover:text-zinc-950 transition"
+              >
+                <ShieldCheck className="w-3.5 h-3.5" />
+                Master
+              </Link>
+            )}
+            <Link
+              href={`/${tenant.slug}`}
+              target="_blank"
+              title="Abrir site público"
+              className="p-2 rounded-xl border border-zinc-800 bg-zinc-900 text-zinc-400 hover:text-orange-400 transition"
+            >
+              <ExternalLink className="w-4 h-4" />
+            </Link>
+            <button
+              type="button"
+              onClick={handleLogout}
+              title="Sair"
+              className="p-2 rounded-xl border border-zinc-800 bg-zinc-900 text-zinc-400 hover:text-red-400 transition cursor-pointer"
+            >
+              <LogOut className="w-4 h-4" />
+            </button>
+          </div>
+        </div>
+      </header>
+
+      {/* Conteúdo */}
+      <main className="max-w-4xl mx-auto px-4 pt-5">
+        {activeTab === "dashboard" && (
+          <AdminDashboardTab
+            slug={tenant.slug}
+            barbershopName={tenant.name}
+            getAuthHeaders={getAuthHeaders}
+          />
+        )}
+        {activeTab === "agenda" && (
+          <AdminAgendaTab
+            slug={tenant.slug}
+            barbershopName={tenant.name}
+            getAuthHeaders={getAuthHeaders}
+          />
+        )}
+        {activeTab === "customers" && (
+          <AdminCustomersTab
+            slug={tenant.slug}
+            barbershopName={tenant.name}
+            getAuthHeaders={getAuthHeaders}
+          />
+        )}
+        {activeTab === "catalog" && (
+          <AdminCatalogTab
+            slug={tenant.slug}
+            getAuthHeaders={getAuthHeaders}
+          />
+        )}
+        {activeTab === "gallery" && (
+          <AdminGalleryTab
+            slug={tenant.slug}
+            getAuthHeaders={getAuthHeaders}
+          />
+        )}
+        {activeTab === "config" && (
+          <AdminAccessTab
+            slug={tenant.slug}
+            barbershopName={tenant.name}
+            getAuthHeaders={getAuthHeaders}
+          />
+        )}
+      </main>
+
+      {/* Bottom Tab Bar PWA */}
+      <nav className="fixed bottom-0 inset-x-0 z-30 border-t border-zinc-800/90 bg-zinc-950/95 backdrop-blur-md">
+        <div className="max-w-4xl mx-auto grid grid-cols-6 gap-0.5 px-1.5 py-2">
+          {tabs.map((tab) => {
+            const Icon = tab.icon;
+            const active = activeTab === tab.id;
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => setActiveTab(tab.id)}
+                className={`flex flex-col items-center justify-center gap-1 py-1.5 rounded-xl transition cursor-pointer ${
+                  active
+                    ? "bg-orange-500/15 text-orange-400"
+                    : "text-zinc-500 hover:text-zinc-300"
+                }`}
+              >
+                <Icon className="w-4 h-4" />
+                <span className="text-[10px] font-bold leading-none">
+                  {tab.label}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      </nav>
+    </div>
+  );
+}
+
+export default function TenantAdminPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="min-h-screen flex items-center justify-center bg-[#0a0a0b] text-zinc-400 gap-2.5">
+          <Loader2 className="w-5 h-5 animate-spin text-orange-500" />
+          Verificando acesso...
+        </div>
+      }
+    >
+      <TenantAdminContent />
+    </Suspense>
+  );
+}
