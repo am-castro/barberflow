@@ -30,23 +30,23 @@ function addDaysIso(isoDate: string, deltaDays: number): string {
 }
 
 const DEMO_CUSTOMERS = [
-  { phone: "85998123401", name: "Matheus Oliveira", notes: "Fade médio na zero, barba baixa" },
-  { phone: "85998123402", name: "Gabriel Ferreira", notes: "Social na tesoura" },
-  { phone: "85998123403", name: "Thiago Nogueira", notes: "Combo completo com toalha quente" },
-  { phone: "85998123404", name: "Pedro Henrique Lima", notes: "Low fade navalhado" },
-  { phone: "85998123405", name: "Rafael Martins", notes: "Barba desenhada" },
-  { phone: "85998123406", name: "Lucas Cavalcante", notes: "Degradê + sobrancelha" },
-  { phone: "85998123407", name: "André Luiz Rocha", notes: "Prefere horário da manhã" },
-  { phone: "85998123408", name: "Felipe Alencar", notes: "Corte + pigmentação" },
-  { phone: "85998123409", name: "Daniel Monteiro", notes: "Corte clássico" },
-  { phone: "85998123410", name: "Vinícius Barbosa", notes: "Mid fade" },
-  { phone: "85998123411", name: "Gustavo Pinheiro", notes: "Combo mensal" },
-  { phone: "85998123412", name: "Eduardo Sampaio", notes: "Barba + pezinho" },
+  { phone: "00900000001", name: "Matheus Oliveira", notes: "Fade médio na zero, barba baixa" },
+  { phone: "00900000002", name: "Gabriel Ferreira", notes: "Social na tesoura" },
+  { phone: "00900000003", name: "Thiago Nogueira", notes: "Combo completo com toalha quente" },
+  { phone: "00900000004", name: "Pedro Henrique Lima", notes: "Low fade navalhado" },
+  { phone: "00900000005", name: "Rafael Martins", notes: "Barba desenhada" },
+  { phone: "00900000006", name: "Lucas Cavalcante", notes: "Degradê + sobrancelha" },
+  { phone: "00900000007", name: "André Luiz Rocha", notes: "Prefere horário da manhã" },
+  { phone: "00900000008", name: "Felipe Alencar", notes: "Corte + pigmentação" },
+  { phone: "00900000009", name: "Daniel Monteiro", notes: "Corte clássico" },
+  { phone: "00900000010", name: "Vinícius Barbosa", notes: "Mid fade" },
+  { phone: "00900000011", name: "Gustavo Pinheiro", notes: "Combo mensal" },
+  { phone: "00900000012", name: "Eduardo Sampaio", notes: "Barba + pezinho" },
   // Clientes inativos (para demonstrar alerta de 2+ meses sem ir!)
-  { phone: "85998123413", name: "Rodrigo Bezerra", notes: "Costumava cortar aos sábados" },
-  { phone: "85998123414", name: "Caio Teixeira", notes: "Fade alto" },
-  { phone: "85998123415", name: "Leonardo Vasconcelos", notes: "Social clássico" },
-  { phone: "85998123416", name: "Bruno Queiroz", notes: "Combo completo" },
+  { phone: "00900000013", name: "Rodrigo Bezerra", notes: "Costumava cortar aos sábados" },
+  { phone: "00900000014", name: "Caio Teixeira", notes: "Fade alto" },
+  { phone: "00900000015", name: "Leonardo Vasconcelos", notes: "Social clássico" },
+  { phone: "00900000016", name: "Bruno Queiroz", notes: "Combo completo" },
 ];
 
 let seededInMemory = false;

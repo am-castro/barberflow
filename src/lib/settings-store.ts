@@ -34,7 +34,7 @@ export interface BarbershopScheduleSettings {
   updatedAt?: string;
 }
 
-export const DEFAULT_BARBERSHOP_WHATSAPP = SAAS_INFO.contactWhatsapp;
+export const DEFAULT_BARBERSHOP_WHATSAPP = "00900000000";
 
 function localSettingsPath(slug: string) {
   return path.join(process.cwd(), `.local-tenant-${slug}-settings.json`);
