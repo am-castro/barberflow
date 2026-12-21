@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { SAAS_INFO } from "@/config/barbershop";
 import { cancelAppointment } from "@/lib/appointments-store";
 import { getTenant, isValidTenantSlug } from "@/lib/tenants-store";
 
@@ -16,6 +17,16 @@ export async function PATCH(
       return NextResponse.json(
         { error: "Barbearia não encontrada." },
         { status: 404 }
+      );
+    }
+
+    if (slug === SAAS_INFO.demoSlug) {
+      return NextResponse.json(
+        {
+          error:
+            "Modo Demonstração (dados simulados): alterações não são gravadas na barbearia modelo.",
+        },
+        { status: 403 }
       );
     }
 

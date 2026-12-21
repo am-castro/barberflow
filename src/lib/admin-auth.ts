@@ -123,6 +123,13 @@ export async function verifyTenantAdminRequest(
         403
       );
     }
+    const method = request.method.toUpperCase();
+    if (method !== "GET" && method !== "HEAD") {
+      throw new AdminAuthError(
+        "Modo Demonstração (dados simulados): por segurança, alterações não são salvas na barbearia modelo.",
+        403
+      );
+    }
     return {
       email: "demo@navalhete.app",
       displayName: "Visitante Demo",

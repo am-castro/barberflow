@@ -450,6 +450,18 @@ function TenantAdminContent() {
         </div>
       </header>
 
+      {/* Faixa de aviso Modo Demonstração (Somente Visualização) */}
+      {isDemoTenant && !isSuperAdmin && (
+        <div className="bg-sky-500/12 border-b border-sky-500/30">
+          <div className="max-w-4xl mx-auto px-4 py-2 flex items-center gap-2 text-xs text-sky-300">
+            <ShieldCheck className="w-4 h-4 shrink-0 text-sky-400" />
+            <span>
+              <strong>Modo Demonstração (Dados Simulados):</strong> explore todos os painéis, gráficos e relatórios livremente. Por segurança, alterações não são gravadas no banco.
+            </span>
+          </div>
+        </div>
+      )}
+
       {/* Faixa de lembrete se mensalidade vencida */}
       {isOverdue && tenant.nextDueDate && (
         <div className="bg-amber-500/15 border-b border-amber-500/35">

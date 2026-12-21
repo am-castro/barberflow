@@ -1,8 +1,10 @@
 import { NextRequest, NextResponse } from "next/server";
+import { SAAS_INFO } from "@/config/barbershop";
 import {
   createAppointment,
   listAppointmentsByPhone,
 } from "@/lib/appointments-store";
+import { getCatalog } from "@/lib/catalog-store";
 import { getTenant, isValidTenantSlug } from "@/lib/tenants-store";
 
 export async function GET(
@@ -65,6 +67,47 @@ export async function POST(
       startTime?: string;
       notes?: string;
     };
+
+    // Barbearia modelo (demo): simula o agendamento sem gravar dados de visitantes no Firestore
+    if (slug === SAAS_INFO.demoSlug) {
+      const catalog = await getCatalog(slug);
+      const service =
+        catalog.services.find((s) => s.id === body.serviceId) ??
+        catalog.services[0];
+      const barber =
+        catalog.barbers.find((b) => b.id === body.barberId) ??
+        catalog.barbers[0];
+      const startTime = String(body.startTime || "14:00");
+      const [h, m] = startTime.split(":").map(Number);
+      const dur = service?.durationMinutes ?? 30;
+      const totalMins = (h || 14) * 60 + (m || 0) + dur;
+      const endTime = `${String(Math.floor(totalMins / 60)).padStart(2, "0")}:${String(
+        totalMins % 60
+      ).padStart(2, "0")}`;
+
+      const simulated = {
+        id: `demo-${Date.now()}`,
+        phone: String(body.phone || "00900000000").replace(/\D/g, ""),
+        customerName: (body.customerName || "Cliente Demo").trim().slice(0, 60),
+        serviceId: service?.id ?? "corte",
+        serviceName: service?.name ?? "Corte Degradê",
+        priceCents: service?.priceCents ?? 4500,
+        durationMinutes: dur,
+        barberId: barber?.id ?? "barbeiro-1",
+        barberName: barber?.name ?? "Barbeiro Modelo",
+        date: String(body.date || new Date().toISOString().slice(0, 10)),
+        startTime,
+        endTime,
+        notes: "",
+        status: "pending" as const,
+        paid: false,
+        createdAt: new Date().toISOString(),
+      };
+      return NextResponse.json(
+        { appointment: simulated, demoSimulated: true },
+        { status: 201 }
+      );
+    }
 
     const appointment = await createAppointment(slug, {
       phone: body.phone ?? "",
