@@ -149,10 +149,10 @@ export default function SaaSLandingPage() {
           <div className="flex items-center gap-2">
             <ThemeToggle />
             <Link
-              href="/barbearia-prime"
+              href="/cadastro"
               className="inline-flex items-center gap-1.5 rounded-xl bg-orange-500 px-3.5 py-2 text-xs font-extrabold uppercase tracking-wider text-zinc-950 hover:bg-orange-400 transition shadow-lg shadow-orange-950/30"
             >
-              Testar Agora
+              Testar 30 Dias Grátis
               <ArrowRight className="w-3.5 h-3.5" />
             </Link>
           </div>
@@ -490,21 +490,17 @@ export default function SaaSLandingPage() {
                 </div>
 
                 <div className="space-y-2.5 pt-2">
-                  <a
-                    href={`https://wa.me/55${SAAS_INFO.contactWhatsapp}?text=${encodeURIComponent(
-                      `Olá! Quero ativar o plano ${plan.name} do ${SAAS_INFO.name} na minha barbearia!`
-                    )}`}
-                    target="_blank"
-                    rel="noopener noreferrer"
+                  <Link
+                    href={`/cadastro?plano=${plan.id}`}
                     className={`w-full inline-flex items-center justify-center gap-2 rounded-2xl px-5 py-3 text-xs font-extrabold uppercase tracking-wider transition ${
                       plan.highlight
                         ? "bg-orange-500 text-zinc-950 hover:bg-orange-400"
                         : "border border-zinc-700 bg-zinc-900 text-white hover:border-orange-500/60 hover:text-orange-300"
                     }`}
                   >
-                    <MessageCircle className="w-4 h-4" />
+                    <Sparkles className="w-4 h-4" />
                     Quero na Minha Barbearia
-                  </a>
+                  </Link>
                   <Link
                     href="/barbearia-prime"
                     className="w-full inline-flex items-center justify-center gap-1.5 text-xs text-zinc-400 hover:text-orange-300 py-1.5 transition"

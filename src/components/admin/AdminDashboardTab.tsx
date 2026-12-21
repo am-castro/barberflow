@@ -30,8 +30,9 @@ import type {
   ProductRecord,
   ProductSaleRecord,
 } from "@/lib/inventory-store";
-import { formatPriceBRL } from "@/config/barbershop";
+import { formatPriceBRL, SAAS_INFO } from "@/config/barbershop";
 import type { AppointmentRecord } from "@/lib/appointments-store";
+import type { TenantBillingSummary } from "@/lib/billing";
 import type { CustomerRecord } from "@/lib/customers-store";
 import {
   DEFAULT_MESSAGE_TEMPLATES,
@@ -45,9 +46,11 @@ import { AdminBarberReportsSection } from "@/components/admin/AdminBarberReports
 interface AdminDashboardTabProps {
   slug: string;
   barbershopName: string;
+  billing?: TenantBillingSummary | null;
   getAuthHeaders: () => Promise<Record<string, string>>;
   onOpenBackups?: () => void;
   onOpenFinance?: () => void;
+  onOpenBilling?: () => void;
 }
 
 type PeriodMode = "day" | "week" | "month" | "year" | "custom";
@@ -87,9 +90,11 @@ const WEEKDAY_FULL_LABELS = [
 export function AdminDashboardTab({
   slug,
   barbershopName,
+  billing,
   getAuthHeaders,
   onOpenBackups,
   onOpenFinance,
+  onOpenBilling,
 }: AdminDashboardTabProps) {
   const apiBase = `/api/t/${encodeURIComponent(slug)}`;
   const [hasTodayBackup, setHasTodayBackup] = useState<boolean>(true);
@@ -613,6 +618,69 @@ export function AdminDashboardTab({
 
   return (
     <div key={`${period}-${startDate}-${endDate}`} className="space-y-5">
+      {/* Card de Tempo para Expirar + Estender Tempo */}
+      {billing && slug !== SAAS_INFO.demoSlug && (
+        <div
+          className={`rounded-2xl border px-4 py-3.5 flex flex-wrap items-center justify-between gap-3 animate-fade-in-up ${
+            billing.isInTrial
+              ? "border-sky-500/40 bg-sky-500/10"
+              : (billing.daysUntilDue ?? 30) <= 5
+                ? "border-amber-500/45 bg-amber-500/12"
+                : "border-emerald-500/35 bg-emerald-500/8"
+          }`}
+        >
+          <div className="flex items-start gap-3 min-w-0 flex-1">
+            <div
+              className={`w-9 h-9 rounded-xl border flex items-center justify-center shrink-0 ${
+                billing.isInTrial
+                  ? "bg-sky-500/15 border-sky-500/35 text-sky-300"
+                  : (billing.daysUntilDue ?? 30) <= 5
+                    ? "bg-amber-500/15 border-amber-500/35 text-amber-300"
+                    : "bg-emerald-500/15 border-emerald-500/35 text-emerald-300"
+              }`}
+            >
+              {billing.isInTrial ? (
+                <Gift className="w-4 h-4" />
+              ) : (
+                <Clock className="w-4 h-4" />
+              )}
+            </div>
+            <div className="min-w-0">
+              <p className="text-xs font-extrabold uppercase tracking-wide text-white">
+                {billing.isInTrial
+                  ? `Licença de Teste Gratuita • ${billing.trialDaysLeft} ${
+                      billing.trialDaysLeft === 1 ? "dia restante" : "dias restantes"
+                    }`
+                  : `Assinatura Ativa • ${Math.max(0, billing.daysUntilDue ?? 0)} ${
+                      (billing.daysUntilDue ?? 0) === 1
+                        ? "dia para expirar"
+                        : "dias para expirar"
+                    }`}
+              </p>
+              <p className="text-[11px] text-zinc-300 mt-0.5">
+                Expira em{" "}
+                <strong className="text-white">
+                  {formatShortDateBR(
+                    billing.nextDueDate || billing.trialEndsAt
+                  )}
+                </strong>
+                . Ao estender, os +30 dias somam com seu tempo restante.
+              </p>
+            </div>
+          </div>
+          {onOpenBilling && (
+            <button
+              type="button"
+              onClick={onOpenBilling}
+              className="rounded-xl bg-orange-500 px-4 py-2 text-xs font-extrabold uppercase tracking-wider text-zinc-950 hover:bg-orange-400 transition cursor-pointer shrink-0 inline-flex items-center gap-1.5"
+            >
+              <CreditCard className="w-3.5 h-3.5" />
+              Estender Tempo
+            </button>
+          )}
+        </div>
+      )}
+
       {/* Lembrete de Gastos Recorrentes (Mensais / Anuais) */}
       {dueRecurringExpenses.length > 0 && (
         <div className="rounded-2xl border border-violet-500/40 bg-violet-500/12 px-4 py-3 flex flex-wrap items-center justify-between gap-3 animate-fade-in-up">

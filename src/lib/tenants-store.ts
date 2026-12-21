@@ -529,13 +529,16 @@ export async function recordTenantPayment(
 
   if (input.advanceNextDueDate !== false) {
     const todayIso = now.toISOString().slice(0, 10);
-    // Se estava vencido, avança 30 dias a partir de hoje; caso contrário avança 1 mês
-    if (nextDueDate < todayIso) {
+    // Soma +30 dias diretamente sobre o saldo restante (inclui os 30 dias do teste grátis!)
+    const baseIso = nextDueDate >= todayIso ? nextDueDate : todayIso;
+    const baseDate = new Date(`${baseIso}T12:00:00Z`);
+    if (!Number.isNaN(baseDate.getTime())) {
+      baseDate.setUTCDate(baseDate.getUTCDate() + 30);
+      nextDueDate = baseDate.toISOString().slice(0, 10);
+    } else {
       const plus30 = new Date(now);
       plus30.setUTCDate(plus30.getUTCDate() + 30);
       nextDueDate = plus30.toISOString().slice(0, 10);
-    } else {
-      nextDueDate = addOneMonthIso(nextDueDate, billingDay);
     }
   }
 

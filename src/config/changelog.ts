@@ -12,9 +12,28 @@ export interface ChangelogEntry {
   items: ChangelogItem[];
 }
 
-export const APP_VERSION = "1.13.0";
+export const APP_VERSION = "1.14.0";
 
 export const CHANGELOG: ChangelogEntry[] = [
+  {
+    version: "1.14.0",
+    date: "21/12/2026",
+    title: "Cadastro Automático com 30 Dias Grátis, Boas-Vindas e Saldo Acumulativo",
+    items: [
+      {
+        type: "feature",
+        text: "Nova página /cadastro (login com Google + ativação imediata da barbearia) conectada aos botões 'Quero na Minha Barbearia' dos planos.",
+      },
+      {
+        type: "feature",
+        text: "Tela de boas-vindas no primeiro login informando o período gratuito de 30 dias.",
+      },
+      {
+        type: "feature",
+        text: "Novo card no Painel inicial exibindo os dias restantes para expirar e botão 'Estender Tempo' — toda compra de +30 dias soma automaticamente com o tempo restante.",
+      },
+    ],
+  },
   {
     version: "1.13.0",
     date: "21/12/2026",

@@ -18,6 +18,7 @@ import {
   CalendarDays,
   CreditCard,
   ExternalLink,
+  Gift,
   Images,
   LifeBuoy,
   Loader2,
@@ -86,8 +87,42 @@ function TenantAdminContent() {
   const [showWhatsNew, setShowWhatsNew] = useState(false);
   const [overdueModalOpen, setOverdueModalOpen] = useState(false);
   const [isOverdue, setIsOverdue] = useState(false);
+  const [welcomeTrialModalOpen, setWelcomeTrialModalOpen] = useState(false);
 
   const isBillingLocked = Boolean(billing?.locked && !isSuperAdmin);
+
+  useEffect(() => {
+    if (!authorized || !tenant || !billing || isBillingLocked) return;
+    if (tenant.slug === SAAS_INFO.demoSlug) return;
+    if (!billing.isInTrial) return;
+
+    try {
+      const key = `navalhete_trial_welcome_${tenant.slug}`;
+      const forcedWelcome =
+        typeof window !== "undefined" &&
+        new URLSearchParams(window.location.search).get("welcome_trial") === "1";
+      const alreadySeen = localStorage.getItem(key) === "1";
+      if (forcedWelcome || !alreadySeen) {
+        setWelcomeTrialModalOpen(true);
+      }
+    } catch {
+      // ignore
+    }
+  }, [authorized, tenant, billing, isBillingLocked]);
+
+  function handleDismissWelcomeTrial(goToBilling = false) {
+    setWelcomeTrialModalOpen(false);
+    if (tenant) {
+      try {
+        localStorage.setItem(`navalhete_trial_welcome_${tenant.slug}`, "1");
+      } catch {
+        // ignore
+      }
+    }
+    if (goToBilling) {
+      setActiveTab("billing");
+    }
+  }
 
   useEffect(() => {
     if (typeof window === "undefined") return;
@@ -600,6 +635,73 @@ function TenantAdminContent() {
         </div>
       )}
 
+      {/* Modal de Boas-Vindas no Primeiro Login (Período Gratuito de 30 Dias) */}
+      {welcomeTrialModalOpen && billing?.isInTrial && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4">
+          <div className="w-full max-w-md rounded-3xl border border-emerald-500/45 bg-zinc-950 p-6 space-y-4 shadow-2xl animate-fade-in-up">
+            <div className="flex items-start justify-between gap-3">
+              <div className="flex items-center gap-3">
+                <div className="w-11 h-11 rounded-2xl bg-emerald-500/15 border border-emerald-500/40 text-emerald-400 flex items-center justify-center shrink-0">
+                  <Gift className="w-6 h-6" />
+                </div>
+                <div>
+                  <span className="text-[10px] font-extrabold uppercase tracking-widest text-emerald-300">
+                    Licença de Teste Ativada
+                  </span>
+                  <h3 className="font-display text-xl uppercase tracking-wide text-white">
+                    Bem-vindo! 30 Dias Grátis
+                  </h3>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => handleDismissWelcomeTrial(false)}
+                className="text-zinc-400 hover:text-white cursor-pointer"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <p className="text-sm text-zinc-200 leading-relaxed">
+              O primeiro período de testes da{" "}
+              <strong className="text-white">{tenant.name}</strong> é{" "}
+              <strong className="text-emerald-300">100% gratuito por 30 dias</strong>{" "}
+              (até{" "}
+              <strong>
+                {billing.trialEndsAt.split("-").reverse().join("/")}
+              </strong>
+              ). Você já pode usar agenda, clientes, caixa, estoque e seu site
+              público sem pagar nada agora!
+            </p>
+
+            <div className="rounded-2xl border border-zinc-800 bg-zinc-900/60 p-3.5 text-xs text-zinc-300 leading-relaxed">
+              Quando quiser assinar ou estender seu acesso, clique em{" "}
+              <strong className="text-orange-400">Estender Tempo</strong> no
+              Painel: os <strong className="text-white">+30 dias</strong>{" "}
+              comprados são <strong>somados</strong> aos seus dias grátis
+              restantes.
+            </div>
+
+            <div className="flex flex-col sm:flex-row gap-2 pt-1">
+              <button
+                type="button"
+                onClick={() => handleDismissWelcomeTrial(false)}
+                className="flex-1 inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-500 px-4 py-3 text-xs font-extrabold uppercase tracking-wider text-zinc-950 hover:bg-emerald-400 transition cursor-pointer"
+              >
+                Começar a Usar Grátis
+              </button>
+              <button
+                type="button"
+                onClick={() => handleDismissWelcomeTrial(true)}
+                className="rounded-xl border border-orange-500/40 bg-orange-500/10 px-4 py-3 text-xs font-bold text-orange-300 hover:bg-orange-500 hover:text-zinc-950 transition cursor-pointer"
+              >
+                Estender Tempo
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* Modal de Lembrete de Pagamento (Mensalidade Vencida) */}
       {overdueModalOpen && tenant.nextDueDate && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4">
@@ -690,12 +792,14 @@ function TenantAdminContent() {
           <AdminDashboardTab
             slug={tenant.slug}
             barbershopName={tenant.name}
+            billing={billing}
             getAuthHeaders={getAuthHeaders}
             onOpenBackups={() => {
               setConfigSubTab("backup");
               setActiveTab("config");
             }}
             onOpenFinance={() => setActiveTab("finance")}
+            onOpenBilling={() => setActiveTab("billing")}
           />
         )}
         {!isBillingLocked && activeTab === "agenda" && (

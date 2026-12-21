@@ -406,10 +406,10 @@ export function AdminBillingTab({
                   : billing.isInTrial
                     ? `Você está usando o Navalhete 100% grátis até ${formatIsoBR(
                         billing.trialEndsAt
-                      )}. Não precisa pagar nada agora — quando vencer, basta escolher Pix ou Cartão recorrente abaixo para continuar sem interrupções.`
+                      )}. Se quiser estender agora via Pix ou Cartão, os +30 dias comprados somam automaticamente com seus dias restantes do teste grátis!`
                     : `Sua barbearia está ativa e com todos os recursos liberados. Próximo vencimento: ${formatIsoBR(
                         billing.nextDueDate
-                      )}.`}
+                      )} (novos pagamentos somam +30 dias ao saldo atual).`}
               </p>
             </div>
           </div>
