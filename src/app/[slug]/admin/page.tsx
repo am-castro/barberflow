@@ -109,7 +109,12 @@ function TenantAdminContent() {
     }
   }, [authorized, tenant, firebaseUser?.email]);
 
-  function handleDismissWhatsNew() {
+  function handleCloseWhatsNew() {
+    // Fecha sem marcar como lida: continuará aparecendo ao abrir até clicar em "Entendi"
+    setShowWhatsNew(false);
+  }
+
+  function handleAcknowledgeWhatsNew() {
     setShowWhatsNew(false);
     if (tenant) {
       const userKey = (firebaseUser?.email ?? "demo").toLowerCase();
@@ -577,7 +582,8 @@ function TenantAdminContent() {
         open={showWhatsNew}
         entries={unseenChangelog}
         isAutoWhatsNew
-        onClose={handleDismissWhatsNew}
+        onClose={handleCloseWhatsNew}
+        onAcknowledge={handleAcknowledgeWhatsNew}
       />
 
       {/* Bottom Tab Bar PWA */}
