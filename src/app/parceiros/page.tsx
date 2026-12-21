@@ -209,10 +209,10 @@ export default function PartnersPage() {
               <ShieldCheck className="w-5 h-5" />
             </div>
             <h2 className="font-display text-lg uppercase text-white">
-              3. Transparência no Reembolso
+              3. Teste 30 Dias + Comissão Segura
             </h2>
             <p className="text-xs text-zinc-400 leading-relaxed">
-              O cliente tem garantia de 30 dias. Caso peça reembolso no 1º mês, a comissão daquela indicação também é estornada conforme o Termo de Parceria.
+              A barbearia indicada testa 30 dias grátis. Assim que ela aprovar o sistema e pagar a 1ª mensalidade, o valor integral vai direto para o seu Pix.
             </p>
           </div>
         </section>

@@ -14,7 +14,6 @@ import {
   MessageCircle,
   QrCode,
   RefreshCw,
-  RotateCcw,
   ShieldCheck,
   Sparkles,
 } from "lucide-react";
@@ -91,7 +90,6 @@ export function AdminBillingTab({
   const [checkingPix, setCheckingPix] = useState(false);
   const [startingSub, setStartingSub] = useState(false);
   const [cancellingSub, setCancellingSub] = useState(false);
-  const [requestingRefund, setRequestingRefund] = useState(false);
   const [savingPlan, setSavingPlan] = useState(false);
   const [feedback, setFeedback] = useState<{
     type: "success" | "error" | "info";
@@ -299,41 +297,6 @@ export function AdminBillingTab({
       });
     } finally {
       setCancellingSub(false);
-    }
-  }
-
-  async function handleRequestRefund() {
-    if (
-      !confirm(
-        "Confirmar solicitação de reembolso (Garantia 30 dias)? A assinatura será cancelada e o acesso será encerrado após o estorno."
-      )
-    ) {
-      return;
-    }
-    setRequestingRefund(true);
-    setFeedback(null);
-    try {
-      const headers = await getAuthHeaders();
-      const res = await fetch(`${apiBase}/refund`, {
-        method: "POST",
-        headers,
-      });
-      const json = await res.json();
-      if (!res.ok) throw new Error(json.error || "Erro ao solicitar reembolso.");
-      setFeedback({
-        type: "success",
-        text: json.message || "Solicitação de reembolso registrada!",
-      });
-      await loadBilling();
-      await onBillingUpdated();
-    } catch (err) {
-      setFeedback({
-        type: "error",
-        text:
-          err instanceof Error ? err.message : "Erro ao solicitar reembolso.",
-      });
-    } finally {
-      setRequestingRefund(false);
     }
   }
 
@@ -752,54 +715,6 @@ export function AdminBillingTab({
           </div>
         )}
       </div>
-
-      {/* Garantia de Reembolso (30 dias após o 1º pagamento) */}
-      {(billing.canRequestRefund || billing.refundStatus !== "none") && (
-        <div className="rounded-3xl border border-zinc-800 bg-zinc-950/90 p-5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-          <div className="space-y-1">
-            <h3 className="text-sm font-bold text-white flex items-center gap-2">
-              <RotateCcw className="w-4 h-4 text-amber-400" />
-              Garantia de Reembolso (30 dias)
-            </h3>
-            {billing.refundStatus === "refunded" ? (
-              <p className="text-xs text-emerald-300">
-                Reembolso processado com sucesso.
-              </p>
-            ) : billing.refundStatus === "requested" ? (
-              <p className="text-xs text-amber-300">
-                Solicitação de reembolso registrada em{" "}
-                {formatIsoBR(tenant.refundRequestedAt)}. Nossa equipe finalizará
-                o estorno em breve.
-              </p>
-            ) : (
-              <p className="text-xs text-zinc-400">
-                Disponível até{" "}
-                <strong className="text-zinc-200">
-                  {formatIsoBR(billing.refundDeadline)}
-                </strong>
-                . Caso não esteja satisfeito, você pode solicitar o estorno
-                integral da primeira mensalidade paga.
-              </p>
-            )}
-          </div>
-
-          {billing.canRequestRefund && (
-            <button
-              type="button"
-              disabled={requestingRefund}
-              onClick={handleRequestRefund}
-              className="shrink-0 inline-flex items-center gap-1.5 rounded-xl border border-red-500/40 bg-red-500/10 px-4 py-2.5 text-xs font-bold text-red-300 hover:bg-red-500 hover:text-white disabled:opacity-50 transition cursor-pointer"
-            >
-              {requestingRefund ? (
-                <Loader2 className="w-4 h-4 animate-spin" />
-              ) : (
-                <RotateCcw className="w-4 h-4" />
-              )}
-              Solicitar Reembolso
-            </button>
-          )}
-        </div>
-      )}
 
       {/* Histórico de Pagamentos */}
       <div className="rounded-3xl border border-zinc-800 bg-zinc-950/90 p-5 space-y-3">

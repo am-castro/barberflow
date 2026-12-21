@@ -12,9 +12,24 @@ export interface ChangelogEntry {
   items: ChangelogItem[];
 }
 
-export const APP_VERSION = "1.12.0";
+export const APP_VERSION = "1.12.1";
 
 export const CHANGELOG: ChangelogEntry[] = [
+  {
+    version: "1.12.1",
+    date: "21/12/2026",
+    title: "Ajuste na Política de Teste 30 Dias e Suporte Sempre Acessível",
+    items: [
+      {
+        type: "improvement",
+        text: "Removida a opção de reembolso pós-pagamento — o período gratuito de 30 dias já serve como avaliação completa sem compromisso antes de assinar.",
+      },
+      {
+        type: "improvement",
+        text: "Área de Suporte (Tickets com texto e prints) mantida sempre acessível no topo do painel, mesmo quando a assinatura estiver pendente.",
+      },
+    ],
+  },
   {
     version: "1.12.0",
     date: "21/12/2026",

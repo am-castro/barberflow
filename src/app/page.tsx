@@ -130,7 +130,7 @@ export default function SaaSLandingPage() {
               Planos
             </a>
             <a href="#garantia" className="hover:text-white transition">
-              Garantia 30 Dias
+              30 Dias Grátis
             </a>
             <Link
               href="/parceiros"
@@ -535,7 +535,7 @@ export default function SaaSLandingPage() {
                 Use de graça por 30 dias. Só pague se aprovar.
               </h2>
               <p className="text-sm text-zinc-300 leading-relaxed max-w-2xl">
-                Coloque o <strong className="text-white">{SAAS_INFO.name}</strong> para rodar na sua barbearia por 30 dias completos sem pagar nada. Quando vencer o teste, basta ativar pelo próprio painel via Pix ou Cartão recorrente (Mercado Pago) — e se quiser cancelar ou pedir reembolso nos primeiros 30 dias após o pagamento, devolvemos 100% sem burocracia.
+                Coloque o <strong className="text-white">{SAAS_INFO.name}</strong> para rodar na sua barbearia por 30 dias completos sem pagar nada e sem cadastrar cartão. Se você aprovar o sistema, basta ativar sua assinatura pelo próprio painel via Pix ou Cartão recorrente (Mercado Pago) — sem fidelidade, cancele quando quiser.
               </p>
             </div>
             <div className="shrink-0">
@@ -544,7 +544,7 @@ export default function SaaSLandingPage() {
                 className="inline-flex items-center gap-2 rounded-2xl border border-emerald-500/45 bg-emerald-500/15 px-5 py-3 text-xs font-extrabold uppercase tracking-wider text-emerald-300 hover:bg-emerald-500 hover:text-zinc-950 transition"
               >
                 <FileText className="w-4 h-4" />
-                Ver Termo de Garantia
+                Ver Termo de Uso
               </Link>
             </div>
           </div>

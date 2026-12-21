@@ -17,7 +17,7 @@ export async function GET(
   void searchParams;
   try {
     const { slug } = await context.params;
-    await verifyTenantAdminRequest(request, slug);
+    await verifyTenantAdminRequest(request, slug, { allowWhenLocked: true });
     const tickets = await listTicketsForTenant(slug);
     return NextResponse.json({ tickets });
   } catch (err) {
@@ -37,7 +37,9 @@ export async function POST(
 ) {
   try {
     const { slug } = await context.params;
-    const auth = await verifyTenantAdminRequest(request, slug);
+    const auth = await verifyTenantAdminRequest(request, slug, {
+      allowWhenLocked: true,
+    });
     const tenant = await getTenant(slug);
     const barbershopName = tenant?.name ?? slug;
     const body = (await request.json()) as Record<string, unknown>;

@@ -98,7 +98,7 @@ function TenantAdminContent() {
   }, []);
 
   useEffect(() => {
-    if (isBillingLocked && activeTab !== "billing") {
+    if (isBillingLocked && activeTab !== "billing" && activeTab !== "tickets") {
       setActiveTab("billing");
     }
   }, [isBillingLocked, activeTab]);
@@ -485,21 +485,19 @@ function TenantAdminContent() {
                 </span>
               </button>
             )}
-            {!isBillingLocked && (
-              <button
-                type="button"
-                onClick={() => setActiveTab("tickets")}
-                className={`inline-flex items-center gap-1 rounded-xl border px-2.5 py-1.5 text-[11px] font-bold transition cursor-pointer ${
-                  activeTab === "tickets"
-                    ? "border-orange-500 bg-orange-500 text-zinc-950"
-                    : "border-zinc-800 bg-zinc-900 text-zinc-300 hover:border-orange-500/50 hover:text-orange-300"
-                }`}
-                title="Suporte & Tickets"
-              >
-                <LifeBuoy className="w-3.5 h-3.5" />
-                <span className="hidden xs:inline sm:inline">Suporte</span>
-              </button>
-            )}
+            <button
+              type="button"
+              onClick={() => setActiveTab("tickets")}
+              className={`inline-flex items-center gap-1 rounded-xl border px-2.5 py-1.5 text-[11px] font-bold transition cursor-pointer ${
+                activeTab === "tickets"
+                  ? "border-orange-500 bg-orange-500 text-zinc-950"
+                  : "border-zinc-800 bg-zinc-900 text-zinc-300 hover:border-orange-500/50 hover:text-orange-300"
+              }`}
+              title="Suporte & Tickets"
+            >
+              <LifeBuoy className="w-3.5 h-3.5" />
+              <span className="hidden xs:inline sm:inline">Suporte</span>
+            </button>
             <ThemeToggle className="w-8 h-8" />
             {isSuperAdmin && (
               <Link
@@ -678,7 +676,8 @@ function TenantAdminContent() {
 
       {/* Conteúdo */}
       <main className="max-w-4xl mx-auto px-4 pt-5">
-        {(isBillingLocked || activeTab === "billing") && (
+        {((isBillingLocked && activeTab !== "tickets") ||
+          activeTab === "billing") && (
           <AdminBillingTab
             slug={tenant.slug}
             barbershopName={tenant.name}
@@ -734,7 +733,7 @@ function TenantAdminContent() {
             currentUserEmail={firebaseUser?.email ?? ""}
           />
         )}
-        {!isBillingLocked && activeTab === "tickets" && (
+        {activeTab === "tickets" && (
           <AdminTicketsTab
             slug={tenant.slug}
             getAuthHeaders={getAuthHeaders}

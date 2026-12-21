@@ -36,8 +36,8 @@ export function buildClientContractClauses(data: ClientContractData) {
         body: `O presente termo formaliza a contratação da plataforma SaaS NAVALHETE pela barbearia ${shop}, representada por ${resp} (${docId}), contemplando página pública de agendamento, painel administrativo, controle financeiro, estoque/produtos, base de clientes e backup em nuvem, conforme o plano escolhido (${plan} — ${price}).`,
       },
       {
-        heading: "2. LICENÇA DE TESTE (30 DIAS GRÁTIS) E GARANTIA DE REEMBOLSO",
-        body: "O CONTRATANTE recebe 30 (trinta) dias corridos gratuitos de licença de teste para utilizar todas as funcionalidades do NAVALHETE sem compromisso. Após o período de teste, o acesso continua mediante ativação da assinatura via Pix ou Cartão de Crédito recorrente (Mercado Pago). Além disso, caso solicite reembolso em até 30 (trinta) dias após o primeiro pagamento efetuado, o valor pago poderá ser estornado integralmente sem multas ou burocracia.",
+        heading: "2. LICENÇA DE TESTE GRATUITA (30 DIAS)",
+        body: "O CONTRATANTE recebe 30 (trinta) dias corridos gratuitos de licença de teste para utilizar todas as funcionalidades do NAVALHETE sem compromisso e sem necessidade de pagamento inicial. Ao concluir o período de teste e optar pela ativação da assinatura via Pix ou Cartão de Crédito recorrente (Mercado Pago), o CONTRATANTE declara ter avaliado e aprovado integralmente o sistema.",
       },
       {
         heading: "3. MENSALIDADE, VENCIMENTO E SUSPENSÃO",
@@ -81,8 +81,8 @@ export function buildPartnerContractClauses(data: PartnerContractData) {
         body: `Para cada barbearia indicada pelo PARCEIRO (identificada pelo código ${code} ou registro prévio na plataforma) que efetivamente fechar negócio e confirmar o pagamento da primeira mensalidade, o PARCEIRO receberá a título de comissão 100% (cem por cento) do valor líquido do 1º (primeiro) mês pago por aquele cliente, creditado na chave Pix ${pix}.`,
       },
       {
-        heading: "3. CLÁUSULA EXPRESSA DE REEMBOLSO E ESTORNO NO 1º MÊS",
-        body: "O NAVALHETE oferece garantia de satisfação de 30 (trinta) dias aos novos clientes. Fica expressamente acordado que, caso o cliente indicado solicite reembolso/cancelamento dentro do primeiro mês (prazo de garantia de 30 dias), a comissão referente àquela indicação será integralmente estornada. Caso a comissão já tenha sido repassada ao PARCEIRO, este compromete-se a devolver o valor integral via Pix em até 5 (cinco) dias úteis ou autorizar o desconto/compensação automática na próxima indicação fechada.",
+        heading: "3. PERÍODO DE TESTE E CONFIRMAÇÃO DA COMISSÃO",
+        body: "Toda nova barbearia indicada tem direito a 30 (trinta) dias gratuitos de teste. A comissão do PARCEIRO (100% do valor líquido da 1ª mensalidade paga) é liberada assim que a barbearia aprova o sistema e confirma o pagamento da primeira mensalidade. Em caso de contestação bancária/estorno involuntário (chargeback) da cobrança, a comissão referente àquela indicação será compensada ou estornada.",
       },
       {
         heading: "4. INEXISTÊNCIA DE VÍNCULO EMPREGATÍCIO",
