@@ -12,9 +12,36 @@ export interface ChangelogEntry {
   items: ChangelogItem[];
 }
 
-export const APP_VERSION = "1.9.0";
+export const APP_VERSION = "1.10.0";
 
 export const CHANGELOG: ChangelogEntry[] = [
+  {
+    version: "1.10.0",
+    date: "21/12/2026",
+    title: "Nova Navegação, Financeiro, Corte sem Agendamento e Horário Especial",
+    items: [
+      {
+        type: "feature",
+        text: "Nova aba Financeiro dedicada para lançar, editar e excluir gastos e mantimentos, com suporte a Gastos Recorrentes (mensais e anuais) e lembrete automático ao abrir o Painel.",
+      },
+      {
+        type: "feature",
+        text: "Cadastro de Corte sem Agendamento (Avulso) na Agenda sem bloquear horários online, com novo comparativo de Lucro via Agendamento vs Sem Agendamento no Painel.",
+      },
+      {
+        type: "feature",
+        text: "Horário Especial em Data Específica (ex: meio período) refletindo automaticamente para clientes e barbeiros.",
+      },
+      {
+        type: "improvement",
+        text: "Na tela do cliente (/agendar), agora é possível selecionar múltiplos serviços com botão Próximo (sem scroll automático forçado), e no admin aparecem apenas horários disponíveis para evitar conflitos.",
+      },
+      {
+        type: "improvement",
+        text: "Menu inferior mais limpo com 6 abas (Catálogo e Fotos dentro de Config, Backups por último, alerta de backup do dia no Painel e faixa verde compacta quando todos os clientes estão ativos).",
+      },
+    ],
+  },
   {
     version: "1.9.0",
     date: "21/12/2026",

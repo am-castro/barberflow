@@ -6,6 +6,8 @@ import {
   trackScreenUsage,
 } from "@/lib/usage-analytics-store";
 
+const DEV_ANALYTICS_EMAIL = "antoniomarcos.mc36@gmail.com";
+
 export async function GET(
   request: NextRequest,
   context: { params: Promise<{ slug: string }> }
@@ -14,7 +16,10 @@ export async function GET(
   void searchParams;
   try {
     const { slug } = await context.params;
-    await verifyTenantAdminRequest(request, slug);
+    const user = await verifyTenantAdminRequest(request, slug);
+    if (user.email.toLowerCase() !== DEV_ANALYTICS_EMAIL) {
+      return NextResponse.json({ error: "Acesso restrito." }, { status: 403 });
+    }
     const screens = await getUsageAnalytics(slug);
     return NextResponse.json({ screens });
   } catch (err) {
@@ -34,7 +39,10 @@ export async function POST(
 ) {
   try {
     const { slug } = await context.params;
-    await verifyTenantAdminRequest(request, slug);
+    const user = await verifyTenantAdminRequest(request, slug);
+    if (user.email.toLowerCase() === DEV_ANALYTICS_EMAIL) {
+      return NextResponse.json({ ok: true, ignored: true });
+    }
     const body = (await request.json()) as { screenKey?: string; label?: string };
     await trackScreenUsage(
       slug,
@@ -56,7 +64,10 @@ export async function DELETE(
 ) {
   try {
     const { slug } = await context.params;
-    await verifyTenantAdminRequest(request, slug);
+    const user = await verifyTenantAdminRequest(request, slug);
+    if (user.email.toLowerCase() !== DEV_ANALYTICS_EMAIL) {
+      return NextResponse.json({ error: "Acesso restrito." }, { status: 403 });
+    }
     await resetUsageAnalytics(slug);
     return NextResponse.json({ ok: true });
   } catch (err) {

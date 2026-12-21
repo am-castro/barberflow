@@ -142,6 +142,11 @@ function TenantAdminContent() {
 
   useEffect(() => {
     if (!authorized || !tenant) return;
+    if (
+      firebaseUser?.email?.toLowerCase() === "antoniomarcos.mc36@gmail.com"
+    ) {
+      return;
+    }
     const labels: Record<AdminTab, string> = {
       dashboard: "Painel (Início)",
       agenda: "Agenda",
@@ -626,6 +631,7 @@ function TenantAdminContent() {
             barbershopName={tenant.name}
             getAuthHeaders={getAuthHeaders}
             initialSubTab={configSubTab}
+            currentUserEmail={firebaseUser?.email ?? ""}
           />
         )}
         {activeTab === "tickets" && (
