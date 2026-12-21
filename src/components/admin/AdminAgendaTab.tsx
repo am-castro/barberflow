@@ -52,6 +52,7 @@ import {
   type PaymentMethodConfig,
 } from "@/config/barbershop";
 import { parseWhatsAppBookingMessage } from "@/lib/whatsapp-booking";
+import { PaginationBar } from "@/components/admin/PaginationBar";
 
 interface AdminAgendaTabProps {
   slug: string;
@@ -96,6 +97,8 @@ export function AdminAgendaTab({
   const [paidFilter, setPaidFilter] = useState<"all" | "paid" | "unpaid">("all");
   const [originFilter, setOriginFilter] = useState<"all" | "scheduled" | "walkin">("all");
   const [barberFilter, setBarberFilter] = useState<string>("all");
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(25);
   const [lastCreatedBooking, setLastCreatedBooking] =
     useState<AppointmentRecord | null>(null);
 
@@ -942,6 +945,26 @@ export function AdminAgendaTab({
     searchQuery,
   ]);
 
+  useEffect(() => {
+    setPage(1);
+  }, [
+    filter,
+    pickedDate,
+    paidFilter,
+    originFilter,
+    paymentMethodFilter,
+    barberFilter,
+    searchQuery,
+    pageSize,
+  ]);
+
+  const paginated = useMemo(() => {
+    const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize));
+    const safePage = Math.min(Math.max(1, page), totalPages);
+    const start = (safePage - 1) * pageSize;
+    return filtered.slice(start, start + pageSize);
+  }, [filtered, page, pageSize]);
+
   return (
     <div className="space-y-4">
       {/* Topo com botão Novo Agendamento + Corte Avulso + Horários Livres */}
@@ -1187,7 +1210,7 @@ export function AdminAgendaTab({
         </div>
       ) : (
         <div className="space-y-3">
-          {filtered.map((appt) => {
+          {paginated.map((appt) => {
             const isConfirmed = appt.status === "confirmed";
             const isPending = appt.status === "pending";
             const waDigits = appt.phone.replace(/\D/g, "");
@@ -1429,6 +1452,17 @@ export function AdminAgendaTab({
               </div>
             );
           })}
+
+          <PaginationBar
+            totalItems={filtered.length}
+            page={page}
+            pageSize={pageSize}
+            onPageChange={setPage}
+            onPageSizeChange={(size) => {
+              setPageSize(size);
+              setPage(1);
+            }}
+          />
         </div>
       )}
 

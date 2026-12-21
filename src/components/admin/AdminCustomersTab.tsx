@@ -27,6 +27,7 @@ import {
 } from "@/lib/message-templates";
 import { formatPhoneDisplay, formatPhoneInput } from "@/lib/phone";
 import { getFortalezaNow } from "@/lib/schedule";
+import { PaginationBar } from "@/components/admin/PaginationBar";
 
 interface AdminCustomersTabProps {
   slug: string;
@@ -75,6 +76,8 @@ export function AdminCustomersTab({
 
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState<"all" | "inactive" | "loyal" | "unregistered">("all");
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(25);
   const [expandedPhone, setExpandedPhone] = useState<string | null>(null);
 
   const [modal, setModal] = useState<{
@@ -233,6 +236,17 @@ export function AdminCustomersTab({
         (qDigits.length > 0 && c.phone.includes(qDigits))
     );
   }, [unifiedClients, inactiveClients, filter, search]);
+
+  useEffect(() => {
+    setPage(1);
+  }, [filter, search, pageSize]);
+
+  const paginated = useMemo(() => {
+    const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize));
+    const safePage = Math.min(Math.max(1, page), totalPages);
+    const start = (safePage - 1) * pageSize;
+    return filtered.slice(start, start + pageSize);
+  }, [filtered, page, pageSize]);
 
   async function handleSaveModal(e: React.FormEvent) {
     e.preventDefault();
@@ -421,7 +435,7 @@ export function AdminCustomersTab({
         </div>
       ) : (
         <div className="space-y-2.5">
-          {filtered.map((c) => {
+          {paginated.map((c) => {
             const isExpanded = expandedPhone === c.phone;
             const isInactive =
               c.daysSinceLastVisit !== null &&
@@ -564,6 +578,17 @@ export function AdminCustomersTab({
               </div>
             );
           })}
+
+          <PaginationBar
+            totalItems={filtered.length}
+            page={page}
+            pageSize={pageSize}
+            onPageChange={setPage}
+            onPageSizeChange={(size) => {
+              setPageSize(size);
+              setPage(1);
+            }}
+          />
         </div>
       )}
 
