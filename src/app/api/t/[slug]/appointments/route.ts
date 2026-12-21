@@ -62,6 +62,7 @@ export async function POST(
       phone?: string;
       customerName?: string;
       serviceId?: string;
+      serviceIds?: string[];
       barberId?: string;
       date?: string;
       startTime?: string;
@@ -113,6 +114,7 @@ export async function POST(
       phone: body.phone ?? "",
       customerName: body.customerName ?? "",
       serviceId: body.serviceId ?? "",
+      serviceIds: Array.isArray(body.serviceIds) ? body.serviceIds : undefined,
       barberId: body.barberId ?? "",
       date: body.date ?? "",
       startTime: body.startTime ?? "",
