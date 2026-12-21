@@ -19,6 +19,7 @@ export interface TenantPublicInfo {
   whatsappPhone?: string;
   logoUrl?: string;
   accentColor?: string;
+  activeTemplateId?: string;
 }
 
 export function AppShell({ tenant }: { tenant: TenantPublicInfo }) {

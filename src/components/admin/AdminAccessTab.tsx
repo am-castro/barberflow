@@ -25,6 +25,8 @@ import {
   Upload,
 } from "lucide-react";
 import { APP_VERSION } from "@/config/changelog";
+import type { LandingTemplateId } from "@/config/templates";
+import { AdminTemplateStoreSection } from "@/components/admin/AdminTemplateStoreSection";
 import { ChangelogModal } from "@/components/admin/ChangelogModal";
 import type { VercelDomainStatus } from "@/lib/vercel-domains";
 import type { DailyCloudBackupSummary } from "@/lib/backup-store";
@@ -87,6 +89,13 @@ export function AdminAccessTab({
   const [savingBookingMode, setSavingBookingMode] = useState(false);
   const [bookingModeSaved, setBookingModeSaved] = useState(false);
   const [logoUrl, setLogoUrl] = useState("");
+  const [tenantAddress, setTenantAddress] = useState("");
+  const [userEmail, setUserEmail] = useState("");
+  const [activeTemplateId, setActiveTemplateId] =
+    useState<LandingTemplateId>("classic-dark");
+  const [ownedTemplateIds, setOwnedTemplateIds] = useState<LandingTemplateId[]>([
+    "classic-dark",
+  ]);
   const [savingLogo, setSavingLogo] = useState(false);
   const [logoSaved, setLogoSaved] = useState(false);
   const [customDomain, setCustomDomain] = useState("");
@@ -139,6 +148,18 @@ export function AdminAccessTab({
         );
         if (typeof data.tenant?.logoUrl === "string") {
           setLogoUrl(data.tenant.logoUrl);
+        }
+        if (typeof data.tenant?.address === "string") {
+          setTenantAddress(data.tenant.address);
+        }
+        if (typeof data.user?.email === "string") {
+          setUserEmail(data.user.email);
+        }
+        if (typeof data.tenant?.activeTemplateId === "string") {
+          setActiveTemplateId(data.tenant.activeTemplateId as LandingTemplateId);
+        }
+        if (Array.isArray(data.tenant?.ownedTemplateIds)) {
+          setOwnedTemplateIds(data.tenant.ownedTemplateIds as LandingTemplateId[]);
         }
       }
       if (settingsRes.ok) {
@@ -1235,6 +1256,18 @@ export function AdminAccessTab({
               </div>
             </div>
           </div>
+
+          {/* Loja de Templates da Landing Page */}
+          <AdminTemplateStoreSection
+            slug={slug}
+            barbershopName={barbershopName}
+            barbershopAddress={tenantAddress}
+            buyerEmail={userEmail}
+            activeTemplateId={activeTemplateId}
+            ownedTemplateIds={ownedTemplateIds}
+            getAuthHeaders={getAuthHeaders}
+            onTemplateActivated={(nextId) => setActiveTemplateId(nextId)}
+          />
 
           {/* Domínio Próprio */}
           <div className="rounded-2xl border border-zinc-800 bg-zinc-950 p-4 space-y-3.5">

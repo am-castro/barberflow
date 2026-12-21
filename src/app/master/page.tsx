@@ -13,12 +13,16 @@ import {
 } from "firebase/auth";
 import {
   AlertCircle,
+  AlertTriangle,
   Building2,
+  CalendarClock,
   Check,
+  CreditCard,
   ExternalLink,
   Loader2,
   LogOut,
   MailPlus,
+  Palette,
   Pencil,
   Plus,
   Power,
@@ -32,9 +36,15 @@ import {
   X,
 } from "lucide-react";
 import { SAAS_INFO, SAAS_PLANS } from "@/config/barbershop";
+import { LANDING_TEMPLATES, type LandingTemplateId } from "@/config/templates";
 import { ThemeToggle } from "@/components/ThemeToggle";
+import {
+  MasterPaymentsModal,
+  MasterTemplateReleaseModal,
+} from "@/components/master/MasterBillingAndTemplatesModals";
 import { createGoogleProvider, getClientAuth } from "@/lib/firebase-client";
 import { formatPhoneInput } from "@/lib/phone";
+import { getFortalezaNow } from "@/lib/schedule";
 import type { TenantPlan, TenantRecord } from "@/lib/tenants-store";
 
 async function compressLogoToBase64(file: File): Promise<string> {
@@ -96,6 +106,9 @@ interface TenantFormState {
   logoBase64: string;
   adminEmails: string[];
   newEmailInput: string;
+  billingDay: number;
+  nextDueDate: string;
+  ownedTemplateIds: LandingTemplateId[];
 }
 
 const EMPTY_FORM: TenantFormState = {
@@ -115,7 +128,16 @@ const EMPTY_FORM: TenantFormState = {
   logoBase64: "",
   adminEmails: [],
   newEmailInput: "",
+  billingDay: 10,
+  nextDueDate: "",
+  ownedTemplateIds: ["classic-dark"],
 };
+
+function daysBetweenIso(fromIso: string, toIso: string): number {
+  const a = new Date(`${fromIso}T12:00:00Z`).getTime();
+  const b = new Date(`${toIso}T12:00:00Z`).getTime();
+  return Math.round((b - a) / (1000 * 60 * 60 * 24));
+}
 
 export default function MasterAdminPage() {
   const [firebaseUser, setFirebaseUser] = useState<User | null>(null);
@@ -132,8 +154,18 @@ export default function MasterAdminPage() {
   } | null>(null);
 
   const [search, setSearch] = useState("");
-  const [statusFilter, setStatusFilter] = useState<"all" | "active" | "inactive">("all");
+  const [statusFilter, setStatusFilter] = useState<
+    "all" | "active" | "inactive" | "due_soon" | "overdue"
+  >("all");
   const [modal, setModal] = useState<TenantFormState | null>(null);
+  const [paymentsModalTenant, setPaymentsModalTenant] =
+    useState<TenantRecord | null>(null);
+  const [templateReleaseOpen, setTemplateReleaseOpen] = useState(false);
+  const [todayIso, setTodayIso] = useState("");
+
+  useEffect(() => {
+    setTodayIso(getFortalezaNow().dateStr);
+  }, []);
   const [savingModal, setSavingModal] = useState(false);
   const [togglingSlug, setTogglingSlug] = useState<string | null>(null);
   const [confirmDeleteSlug, setConfirmDeleteSlug] = useState<string | null>(null);
@@ -278,6 +310,11 @@ export default function MasterAdminPage() {
       logoBase64: t.logoUrl || "",
       adminEmails: [...(t.adminEmails ?? [])],
       newEmailInput: "",
+      billingDay: t.billingDay ?? 10,
+      nextDueDate: t.nextDueDate ?? "",
+      ownedTemplateIds: t.ownedTemplateIds?.length
+        ? [...t.ownedTemplateIds]
+        : ["classic-dark"],
     });
   }
 
@@ -334,6 +371,9 @@ export default function MasterAdminPage() {
         accentColor: modal.accentColor,
         logoUrl: modal.logoBase64,
         adminEmails: finalEmails,
+        billingDay: modal.billingDay,
+        ...(modal.nextDueDate ? { nextDueDate: modal.nextDueDate } : {}),
+        ownedTemplateIds: modal.ownedTemplateIds,
       };
 
       const url = modal.isEdit
@@ -427,8 +467,19 @@ export default function MasterAdminPage() {
   const filteredTenants = useMemo(() => {
     const q = search.trim().toLowerCase();
     return tenants.filter((t) => {
+      const diff =
+        todayIso && t.nextDueDate
+          ? daysBetweenIso(todayIso, t.nextDueDate)
+          : null;
       if (statusFilter === "active" && !t.active) return false;
       if (statusFilter === "inactive" && t.active) return false;
+      if (statusFilter === "overdue" && !(t.active && diff !== null && diff < 0))
+        return false;
+      if (
+        statusFilter === "due_soon" &&
+        !(t.active && diff !== null && diff >= 0 && diff <= 5)
+      )
+        return false;
       if (!q) return true;
       return (
         t.name.toLowerCase().includes(q) ||
@@ -436,10 +487,19 @@ export default function MasterAdminPage() {
         t.adminEmails.some((e) => e.toLowerCase().includes(q))
       );
     });
-  }, [tenants, search, statusFilter]);
+  }, [tenants, search, statusFilter, todayIso]);
 
   const stats = useMemo(() => {
     const activeList = tenants.filter((t) => t.active);
+    let overdueCount = 0;
+    let dueSoonCount = 0;
+    for (const t of activeList) {
+      if (todayIso && t.nextDueDate) {
+        const diff = daysBetweenIso(todayIso, t.nextDueDate);
+        if (diff < 0) overdueCount++;
+        else if (diff <= 5) dueSoonCount++;
+      }
+    }
     const planPriceMap: Record<string, number> = {
       essencial: 49,
       profissional: 89,
@@ -453,9 +513,11 @@ export default function MasterAdminPage() {
       total: tenants.length,
       active: activeList.length,
       inactive: tenants.length - activeList.length,
+      overdue: overdueCount,
+      dueSoon: dueSoonCount,
       mrr,
     };
-  }, [tenants]);
+  }, [tenants, todayIso]);
 
   if (!authReady) {
     return (
@@ -585,6 +647,14 @@ export default function MasterAdminPage() {
             <ThemeToggle />
             <button
               type="button"
+              onClick={() => setTemplateReleaseOpen(true)}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-orange-500/40 bg-orange-500/15 px-3 py-2 text-xs font-bold text-orange-300 hover:bg-orange-500 hover:text-zinc-950 transition cursor-pointer"
+            >
+              <Palette className="w-4 h-4" />
+              <span className="hidden sm:inline">Liberar Template</span>
+            </button>
+            <button
+              type="button"
               onClick={openCreateModal}
               className="inline-flex items-center gap-1.5 rounded-xl bg-orange-500 px-3.5 py-2 text-xs font-extrabold text-zinc-950 hover:bg-orange-400 transition cursor-pointer"
             >
@@ -613,21 +683,46 @@ export default function MasterAdminPage() {
 
       <main className="max-w-6xl mx-auto px-4 sm:px-6 pt-6 space-y-6">
         {/* KPIs */}
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+        <div className="grid grid-cols-2 lg:grid-cols-5 gap-3">
           <div className="rounded-2xl border border-zinc-800 bg-zinc-950 p-4">
             <p className="text-[11px] uppercase tracking-wider text-zinc-400 font-semibold">
-              Total de Barbearias
+              Ativas / Total
             </p>
-            <p className="font-display text-3xl text-white mt-1">{stats.total}</p>
-          </div>
-          <div className="rounded-2xl border border-emerald-500/25 bg-zinc-950 p-4">
-            <p className="text-[11px] uppercase tracking-wider text-emerald-400 font-semibold">
-              Ativas
-            </p>
-            <p className="font-display text-3xl text-emerald-400 mt-1">
+            <p className="font-display text-3xl text-white mt-1">
               {stats.active}
+              <span className="text-lg text-zinc-500">/{stats.total}</span>
             </p>
           </div>
+          <button
+            type="button"
+            onClick={() =>
+              setStatusFilter((f) => (f === "due_soon" ? "all" : "due_soon"))
+            }
+            className="text-left rounded-2xl border border-amber-500/30 bg-zinc-950 p-4 hover:border-amber-400 transition cursor-pointer"
+          >
+            <p className="text-[11px] uppercase tracking-wider text-amber-400 font-semibold flex items-center gap-1">
+              <CalendarClock className="w-3.5 h-3.5" />
+              Vencendo (≤5d)
+            </p>
+            <p className="font-display text-3xl text-amber-400 mt-1">
+              {stats.dueSoon}
+            </p>
+          </button>
+          <button
+            type="button"
+            onClick={() =>
+              setStatusFilter((f) => (f === "overdue" ? "all" : "overdue"))
+            }
+            className="text-left rounded-2xl border border-red-500/35 bg-zinc-950 p-4 hover:border-red-400 transition cursor-pointer"
+          >
+            <p className="text-[11px] uppercase tracking-wider text-red-400 font-semibold flex items-center gap-1">
+              <AlertTriangle className="w-3.5 h-3.5" />
+              Vencidas
+            </p>
+            <p className="font-display text-3xl text-red-400 mt-1">
+              {stats.overdue}
+            </p>
+          </button>
           <div className="rounded-2xl border border-zinc-800 bg-zinc-950 p-4">
             <p className="text-[11px] uppercase tracking-wider text-zinc-400 font-semibold">
               Desativadas
@@ -636,7 +731,7 @@ export default function MasterAdminPage() {
               {stats.inactive}
             </p>
           </div>
-          <div className="rounded-2xl border border-orange-500/30 bg-zinc-950 p-4">
+          <div className="rounded-2xl border border-orange-500/30 bg-zinc-950 p-4 col-span-2 lg:col-span-1">
             <p className="text-[11px] uppercase tracking-wider text-orange-400 font-semibold">
               MRR Estimado
             </p>
@@ -684,11 +779,13 @@ export default function MasterAdminPage() {
               className="w-full rounded-xl border border-zinc-800 bg-zinc-950 pl-10 pr-4 py-2.5 text-sm text-white placeholder:text-zinc-500 focus:outline-none focus:border-orange-500"
             />
           </div>
-          <div className="flex items-center gap-1.5 bg-zinc-950 border border-zinc-800 rounded-xl p-1">
+          <div className="flex flex-wrap items-center gap-1 bg-zinc-950 border border-zinc-800 rounded-xl p-1">
             {(
               [
                 { id: "all", label: "Todas" },
                 { id: "active", label: "Ativas" },
+                { id: "due_soon", label: `Vencendo (${stats.dueSoon})` },
+                { id: "overdue", label: `Vencidas (${stats.overdue})` },
                 { id: "inactive", label: "Desativadas" },
               ] as const
             ).map((f) => (
@@ -772,6 +869,35 @@ export default function MasterAdminPage() {
                       <p className="text-xs font-mono text-orange-400 truncate">
                         /{t.slug} • Plano {t.plan}
                       </p>
+                      <div className="flex flex-wrap items-center gap-1.5 mt-1">
+                        {t.nextDueDate && todayIso && (() => {
+                          const diff = daysBetweenIso(todayIso, t.nextDueDate);
+                          const br = t.nextDueDate.split("-").reverse().join("/");
+                          if (diff < 0) {
+                            return (
+                              <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-red-500/15 text-red-400 border border-red-500/35">
+                                Vencida há {Math.abs(diff)}d ({br})
+                              </span>
+                            );
+                          }
+                          if (diff <= 5) {
+                            return (
+                              <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/35">
+                                Vence em {diff === 0 ? "hoje" : `${diff}d`} ({br})
+                              </span>
+                            );
+                          }
+                          return (
+                            <span className="text-[10px] text-zinc-400">
+                              Venc: {br}
+                            </span>
+                          );
+                        })()}
+                        <span className="text-[10px] px-2 py-0.5 rounded-full bg-zinc-900 border border-zinc-800 text-zinc-400">
+                          Tema: {t.activeTemplateId ?? "classic-dark"} (
+                          {t.ownedTemplateIds?.length ?? 1} lib.)
+                        </span>
+                      </div>
                     </div>
                   </div>
 
@@ -847,6 +973,14 @@ export default function MasterAdminPage() {
                   </div>
 
                   <div className="flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => setPaymentsModalTenant(t)}
+                      className="inline-flex items-center gap-1 rounded-lg border border-emerald-500/40 bg-emerald-500/10 px-2.5 py-1.5 text-xs font-bold text-emerald-300 hover:bg-emerald-500 hover:text-zinc-950 transition cursor-pointer"
+                    >
+                      <CreditCard className="w-3.5 h-3.5" />
+                      Pagamentos
+                    </button>
                     <button
                       type="button"
                       onClick={() => openEditModal(t)}
@@ -1157,6 +1291,84 @@ export default function MasterAdminPage() {
               )}
             </div>
 
+            {/* Cobrança & Templates liberados */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 rounded-2xl border border-zinc-800 bg-zinc-900/40 p-4">
+              <div className="space-y-1.5">
+                <label className="text-xs font-semibold text-zinc-300">
+                  Dia de Vencimento (1–28)
+                </label>
+                <input
+                  type="number"
+                  min={1}
+                  max={28}
+                  value={modal.billingDay}
+                  onChange={(e) =>
+                    setModal({
+                      ...modal,
+                      billingDay: Math.min(
+                        28,
+                        Math.max(1, Number(e.target.value) || 10)
+                      ),
+                    })
+                  }
+                  className="w-full rounded-xl border border-zinc-800 bg-zinc-950 px-3 py-2 text-sm text-white"
+                />
+              </div>
+              <div className="space-y-1.5">
+                <label className="text-xs font-semibold text-zinc-300">
+                  Próximo Vencimento
+                </label>
+                <input
+                  type="date"
+                  value={modal.nextDueDate}
+                  onChange={(e) =>
+                    setModal({ ...modal, nextDueDate: e.target.value })
+                  }
+                  className="w-full rounded-xl border border-zinc-800 bg-zinc-950 px-3 py-2 text-sm text-white"
+                />
+              </div>
+              <div className="sm:col-span-2 space-y-2 pt-1">
+                <p className="text-xs font-semibold text-zinc-300">
+                  Templates Liberados para esta Barbearia
+                </p>
+                <div className="flex flex-wrap gap-2">
+                  {LANDING_TEMPLATES.map((tpl) => {
+                    const checked =
+                      tpl.priceCents === 0 ||
+                      modal.ownedTemplateIds.includes(tpl.id);
+                    return (
+                      <label
+                        key={tpl.id}
+                        className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs cursor-pointer ${
+                          checked
+                            ? "border-orange-500 bg-orange-500/15 text-orange-200 font-semibold"
+                            : "border-zinc-800 bg-zinc-950 text-zinc-400"
+                        }`}
+                      >
+                        <input
+                          type="checkbox"
+                          disabled={tpl.priceCents === 0}
+                          checked={checked}
+                          onChange={(e) => {
+                            const next = e.target.checked
+                              ? Array.from(
+                                  new Set([...modal.ownedTemplateIds, tpl.id])
+                                )
+                              : modal.ownedTemplateIds.filter(
+                                  (id) => id !== tpl.id
+                                );
+                            setModal({ ...modal, ownedTemplateIds: next });
+                          }}
+                          className="accent-orange-500"
+                        />
+                        {tpl.name}
+                      </label>
+                    );
+                  })}
+                </div>
+              </div>
+            </div>
+
             <label className="flex items-center gap-2.5 text-xs text-zinc-300 cursor-pointer">
               <input
                 type="checkbox"
@@ -1188,6 +1400,43 @@ export default function MasterAdminPage() {
             </div>
           </form>
         </div>
+      )}
+      {/* Modal Histórico & Registro de Pagamentos */}
+      {paymentsModalTenant && (
+        <MasterPaymentsModal
+          tenant={paymentsModalTenant}
+          getAuthHeaders={getAuthHeaders}
+          onClose={() => setPaymentsModalTenant(null)}
+          onUpdated={(updated) => {
+            setPaymentsModalTenant(updated);
+            setTenants((prev) =>
+              prev.map((item) => (item.slug === updated.slug ? updated : item))
+            );
+            setActionMsg({
+              type: "success",
+              text: `Pagamento registrado para "${updated.name}"! Próximo vencimento: ${
+                updated.nextDueDate?.split("-").reverse().join("/") ?? "—"
+              }.`,
+            });
+          }}
+        />
+      )}
+
+      {/* Modal Liberar Template (Leitor WhatsApp) */}
+      {templateReleaseOpen && (
+        <MasterTemplateReleaseModal
+          getAuthHeaders={getAuthHeaders}
+          onClose={() => setTemplateReleaseOpen(false)}
+          onGranted={(updated, tplName) => {
+            setTenants((prev) =>
+              prev.map((item) => (item.slug === updated.slug ? updated : item))
+            );
+            setActionMsg({
+              type: "success",
+              text: `Template "${tplName}" liberado para "${updated.name}" (/${updated.slug})!`,
+            });
+          }}
+        />
       )}
     </div>
   );

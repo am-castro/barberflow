@@ -60,20 +60,17 @@ function TenantBookingContent() {
   if (!tenant) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-[#0a0a0b] p-4">
-        <div className="max-w-md w-full rounded-3xl border border-zinc-800 bg-zinc-950 p-8 text-center space-y-4">
-          <AlertTriangle className="w-10 h-10 text-amber-400 mx-auto" />
-          <h1 className="font-display text-2xl uppercase text-white">
-            Barbearia Indisponível
+        <div className="max-w-md w-full rounded-3xl border border-zinc-800 bg-zinc-950 p-8 text-center space-y-4 shadow-2xl">
+          <div className="w-14 h-14 rounded-2xl bg-amber-500/15 border border-amber-500/35 text-amber-400 flex items-center justify-center mx-auto">
+            <AlertTriangle className="w-7 h-7" />
+          </div>
+          <h1 className="font-display text-2xl uppercase tracking-wide text-white">
+            Site Temporariamente Indisponível
           </h1>
-          <p className="text-sm text-zinc-400">
-            {errorMsg || "Esta barbearia não está ativa no momento."}
+          <p className="text-sm text-zinc-400 leading-relaxed">
+            {errorMsg ||
+              "Este estabelecimento está temporariamente inativo no momento. O responsável já foi notificado para regularizar o acesso."}
           </p>
-          <Link
-            href="/"
-            className="inline-block rounded-xl bg-orange-500 px-5 py-2.5 text-xs font-extrabold uppercase text-zinc-950"
-          >
-            Ir para Navalho
-          </Link>
         </div>
       </div>
     );

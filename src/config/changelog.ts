@@ -12,9 +12,28 @@ export interface ChangelogEntry {
   items: ChangelogItem[];
 }
 
-export const APP_VERSION = "1.6.0";
+export const APP_VERSION = "1.7.0";
 
 export const CHANGELOG: ChangelogEntry[] = [
+  {
+    version: "1.7.0",
+    date: "21/12/2026",
+    title: "Loja de Templates da Landing Page & Avisos de Mensalidade",
+    items: [
+      {
+        type: "feature",
+        text: "Nova Loja de Templates em Config: escolha e alterne entre temas visuais exclusivos (Clássico Navalha, Urban Street Neon, Royal Gentleman Gold e Minimal Studio Clean).",
+      },
+      {
+        type: "feature",
+        text: "Compra simplificada via WhatsApp/Pix com liberação automática no seu painel para ativar quando quiser.",
+      },
+      {
+        type: "improvement",
+        text: "Lembrete amigável de vencimento no painel administrativo quando a mensalidade estiver em aberto.",
+      },
+    ],
+  },
   {
     version: "1.6.0",
     date: "20/12/2026",

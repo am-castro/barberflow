@@ -104,16 +104,24 @@ export async function verifyTenantAdminRequest(
   request: NextRequest,
   slug: string
 ): Promise<VerifiedUser> {
-  // Barbearia modelo (demo) permite acesso livre ao painel para demonstração comercial
+  // Barbearia modelo (demo) permite acesso livre ao painel quando ativa
   if (slug === SAAS_INFO.demoSlug) {
     await ensureDemoTenantSeeded().catch(() => {});
+    const demoTenant = await getTenant(slug);
     const authHeader = request.headers.get("authorization") ?? "";
     if (authHeader.startsWith("Bearer ") && authHeader.length > 10) {
       try {
-        return await verifyFirebaseUser(request);
+        const verified = await verifyFirebaseUser(request);
+        if (verified.isSuperAdmin) return verified;
       } catch {
         // fallback para visitante demo
       }
+    }
+    if (demoTenant && !demoTenant.active) {
+      throw new AdminAuthError(
+        "Este estabelecimento está temporariamente inativo. O responsável já foi notificado.",
+        403
+      );
     }
     return {
       email: "demo@navalho.app",

@@ -48,6 +48,21 @@ export async function PATCH(
       adminEmails: Array.isArray(body.adminEmails)
         ? body.adminEmails.map((e: unknown) => String(e ?? ""))
         : existing.adminEmails,
+      billingDay:
+        body.billingDay !== undefined
+          ? Number(body.billingDay)
+          : existing.billingDay,
+      nextDueDate:
+        typeof body.nextDueDate === "string"
+          ? body.nextDueDate
+          : existing.nextDueDate,
+      ownedTemplateIds: Array.isArray(body.ownedTemplateIds)
+        ? body.ownedTemplateIds
+        : existing.ownedTemplateIds,
+      activeTemplateId:
+        typeof body.activeTemplateId === "string"
+          ? body.activeTemplateId
+          : existing.activeTemplateId,
     });
 
     if (typeof body.whatsappPhone === "string" && body.whatsappPhone.trim()) {

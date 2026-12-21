@@ -4,6 +4,7 @@ import {
   getScheduleSettings,
   saveScheduleSettings,
 } from "@/lib/settings-store";
+import { getTenant } from "@/lib/tenants-store";
 
 export async function GET(
   _request: NextRequest,
@@ -11,6 +12,13 @@ export async function GET(
 ) {
   try {
     const { slug } = await context.params;
+    const tenant = await getTenant(slug);
+    if (!tenant || !tenant.active) {
+      return NextResponse.json(
+        { error: "Estabelecimento inativo." },
+        { status: 403 }
+      );
+    }
     const settings = await getScheduleSettings(slug);
     return NextResponse.json({ settings });
   } catch {

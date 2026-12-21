@@ -20,9 +20,25 @@ export async function GET(
       );
     }
 
-    // Nunca expõe adminEmails na rota pública!
-    const { adminEmails: _hidden, ...publicTenant } = tenant;
-    void _hidden;
+    if (!tenant.active) {
+      return NextResponse.json(
+        {
+          inactive: true,
+          error:
+            "Este site está temporariamente inativo no momento. O responsável pelo estabelecimento já foi notificado para regularizar o acesso.",
+        },
+        { status: 403 }
+      );
+    }
+
+    // Nunca expõe adminEmails nem paymentHistory na rota pública!
+    const {
+      adminEmails: _hiddenEmails,
+      paymentHistory: _hiddenPayments,
+      ...publicTenant
+    } = tenant;
+    void _hiddenEmails;
+    void _hiddenPayments;
     return NextResponse.json({ tenant: publicTenant });
   } catch {
     return NextResponse.json(

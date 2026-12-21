@@ -1,3 +1,4 @@
+import crypto from "crypto";
 import fs from "fs/promises";
 import path from "path";
 import {
@@ -12,9 +13,24 @@ import {
   BARBERSHOP_INFO,
   SAAS_INFO,
 } from "@/config/barbershop";
+import {
+  DEFAULT_TEMPLATE_ID,
+  getTemplateById,
+  isValidTemplateId,
+  type LandingTemplateId,
+} from "@/config/templates";
 import { getFirestoreDb } from "@/lib/firebase";
 
 export type TenantPlan = "essencial" | "profissional" | "multi";
+
+export interface TenantPaymentRecord {
+  id: string;
+  monthRef: string; // "YYYY-MM"
+  amountCents: number;
+  paidAt: string; // ISO
+  method: string;
+  notes?: string;
+}
 
 export interface TenantRecord {
   slug: string;
@@ -31,6 +47,11 @@ export interface TenantRecord {
   plan: TenantPlan;
   active: boolean;
   adminEmails: string[];
+  billingDay?: number; // 1..28
+  nextDueDate?: string; // "YYYY-MM-DD"
+  paymentHistory?: TenantPaymentRecord[];
+  activeTemplateId?: LandingTemplateId;
+  ownedTemplateIds?: LandingTemplateId[];
   createdAt: string;
   updatedAt: string;
 }
@@ -198,6 +219,11 @@ export interface UpsertTenantInput {
   plan?: TenantPlan;
   active?: boolean;
   adminEmails?: string[];
+  billingDay?: number;
+  nextDueDate?: string;
+  paymentHistory?: TenantPaymentRecord[];
+  activeTemplateId?: LandingTemplateId;
+  ownedTemplateIds?: LandingTemplateId[];
 }
 
 export async function upsertTenant(
@@ -235,6 +261,38 @@ export async function upsertTenant(
     input.customDomain !== undefined
       ? normalizeDomain(input.customDomain)
       : existing?.customDomain ?? "";
+
+  const rawBillingDay = Number(input.billingDay ?? existing?.billingDay ?? 10);
+  const billingDay =
+    Number.isFinite(rawBillingDay) && rawBillingDay >= 1 && rawBillingDay <= 28
+      ? Math.round(rawBillingDay)
+      : 10;
+
+  const nextDueDate =
+    typeof input.nextDueDate === "string" && /^\d{4}-\d{2}-\d{2}$/.test(input.nextDueDate)
+      ? input.nextDueDate
+      : existing?.nextDueDate ?? computeDefaultNextDueDate(billingDay);
+
+  const ownedRaw = Array.isArray(input.ownedTemplateIds)
+    ? input.ownedTemplateIds
+    : existing?.ownedTemplateIds ?? [DEFAULT_TEMPLATE_ID];
+  const ownedTemplateIds: LandingTemplateId[] = Array.from(
+    new Set([
+      DEFAULT_TEMPLATE_ID,
+      ...ownedRaw.filter((id): id is LandingTemplateId => isValidTemplateId(String(id))),
+    ])
+  );
+
+  const candidateActiveTpl = input.activeTemplateId ?? existing?.activeTemplateId ?? DEFAULT_TEMPLATE_ID;
+  const activeTemplateId: LandingTemplateId =
+    isValidTemplateId(String(candidateActiveTpl)) &&
+    ownedTemplateIds.includes(candidateActiveTpl)
+      ? candidateActiveTpl
+      : DEFAULT_TEMPLATE_ID;
+
+  const paymentHistory: TenantPaymentRecord[] = Array.isArray(input.paymentHistory)
+    ? input.paymentHistory
+    : existing?.paymentHistory ?? [];
 
   const record: TenantRecord = {
     slug,
@@ -274,6 +332,11 @@ export async function upsertTenant(
       input.adminEmails !== undefined
         ? sanitizeEmails(input.adminEmails)
         : existing?.adminEmails ?? [],
+    billingDay,
+    nextDueDate,
+    paymentHistory,
+    activeTemplateId,
+    ownedTemplateIds,
     createdAt: existing?.createdAt ?? now,
     updatedAt: now,
   };
@@ -313,4 +376,141 @@ export async function deleteTenant(slug: string): Promise<void> {
   }
   const all = await readLocalTenants();
   await writeLocalTenants(all.filter((t) => t.slug !== clean));
+}
+
+function computeDefaultNextDueDate(billingDay: number): string {
+  const now = new Date();
+  let y = now.getUTCFullYear();
+  let m = now.getUTCMonth() + 1; // 1..12
+  const d = Math.min(28, Math.max(1, billingDay));
+  // Próximo mês no dia do vencimento
+  m += 1;
+  if (m > 12) {
+    m = 1;
+    y += 1;
+  }
+  return `${y}-${String(m).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
+}
+
+function addOneMonthIso(isoDate: string, billingDay: number): string {
+  const [yRaw, mRaw] = isoDate.split("-").map(Number);
+  if (!yRaw || !mRaw) return computeDefaultNextDueDate(billingDay);
+  let y = yRaw;
+  let m = mRaw + 1;
+  if (m > 12) {
+    m = 1;
+    y += 1;
+  }
+  const d = Math.min(28, Math.max(1, billingDay));
+  return `${y}-${String(m).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
+}
+
+export async function recordTenantPayment(
+  slug: string,
+  input: {
+    monthRef: string;
+    amountCents: number;
+    method: string;
+    notes?: string;
+    advanceNextDueDate?: boolean;
+  }
+): Promise<TenantRecord> {
+  const existing = await getTenant(slug);
+  if (!existing) throw new Error("Barbearia não encontrada.");
+
+  const now = new Date();
+  const defaultMonthRef = `${now.getUTCFullYear()}-${String(
+    now.getUTCMonth() + 1
+  ).padStart(2, "0")}`;
+  const monthRef = /^\d{4}-\d{2}$/.test(input.monthRef)
+    ? input.monthRef
+    : defaultMonthRef;
+
+  const amountCents =
+    Number.isFinite(input.amountCents) && input.amountCents >= 0
+      ? Math.round(input.amountCents)
+      : 0;
+
+  const entry: TenantPaymentRecord = {
+    id: crypto.randomUUID(),
+    monthRef,
+    amountCents,
+    paidAt: now.toISOString(),
+    method: (input.method || "Pix").trim().slice(0, 40),
+    ...(input.notes?.trim() ? { notes: input.notes.trim().slice(0, 200) } : {}),
+  };
+
+  const nextHistory = [entry, ...(existing.paymentHistory ?? [])];
+  const billingDay = existing.billingDay ?? 10;
+  let nextDueDate = existing.nextDueDate ?? computeDefaultNextDueDate(billingDay);
+
+  if (input.advanceNextDueDate !== false) {
+    const todayIso = now.toISOString().slice(0, 10);
+    // Se estava vencido, avança a partir de hoje ou da data anterior até ficar no futuro
+    nextDueDate = addOneMonthIso(
+      nextDueDate < todayIso ? todayIso : nextDueDate,
+      billingDay
+    );
+  }
+
+  return upsertTenant({
+    ...existing,
+    paymentHistory: nextHistory,
+    nextDueDate,
+  });
+}
+
+export async function grantTenantTemplate(
+  slug: string,
+  templateId: string,
+  activateNow = false
+): Promise<TenantRecord> {
+  const existing = await getTenant(slug);
+  if (!existing) throw new Error("Barbearia não encontrada.");
+  if (!isValidTemplateId(templateId)) {
+    throw new Error(`Template "${templateId}" inválido.`);
+  }
+
+  const owned = Array.from(
+    new Set<LandingTemplateId>([
+      DEFAULT_TEMPLATE_ID,
+      ...(existing.ownedTemplateIds ?? []),
+      templateId,
+    ])
+  );
+
+  return upsertTenant({
+    ...existing,
+    ownedTemplateIds: owned,
+    ...(activateNow ? { activeTemplateId: templateId } : {}),
+  });
+}
+
+export async function setTenantActiveTemplate(
+  slug: string,
+  templateId: string
+): Promise<TenantRecord> {
+  const existing = await getTenant(slug);
+  if (!existing) throw new Error("Barbearia não encontrada.");
+  if (!isValidTemplateId(templateId)) {
+    throw new Error("Template inválido.");
+  }
+
+  const tpl = getTemplateById(templateId);
+  const owned = new Set<LandingTemplateId>([
+    DEFAULT_TEMPLATE_ID,
+    ...(existing.ownedTemplateIds ?? []),
+  ]);
+
+  if (tpl.priceCents > 0 && !owned.has(templateId)) {
+    throw new Error(
+      `O template "${tpl.name}" ainda não está liberado para esta barbearia.`
+    );
+  }
+
+  return upsertTenant({
+    ...existing,
+    activeTemplateId: templateId,
+    ownedTemplateIds: Array.from(owned),
+  });
 }

@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { AdminAuthError, verifyTenantAdminRequest } from "@/lib/admin-auth";
 import { getCatalog, saveCatalog } from "@/lib/catalog-store";
+import { getTenant } from "@/lib/tenants-store";
 
 export async function GET(
   _request: NextRequest,
@@ -8,6 +9,13 @@ export async function GET(
 ) {
   try {
     const { slug } = await context.params;
+    const tenant = await getTenant(slug);
+    if (!tenant || !tenant.active) {
+      return NextResponse.json(
+        { error: "Estabelecimento inativo." },
+        { status: 403 }
+      );
+    }
     const catalog = await getCatalog(slug);
     return NextResponse.json(catalog);
   } catch {
