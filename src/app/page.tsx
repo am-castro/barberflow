@@ -7,9 +7,12 @@ import {
   Clock,
   Crown,
   ExternalLink,
+  FileText,
   Flame,
+  Handshake,
   MessageCircle,
   Scissors,
+  ShieldCheck,
   Sparkles,
   TrendingUp,
   Users,
@@ -123,12 +126,18 @@ export default function SaaSLandingPage() {
             <a href="#beneficios" className="hover:text-white transition">
               Por que o Navalho
             </a>
-            <a href="#como-funciona" className="hover:text-white transition">
-              Como Funciona
-            </a>
             <a href="#planos" className="hover:text-white transition">
               Planos
             </a>
+            <a href="#garantia" className="hover:text-white transition">
+              Garantia 30 Dias
+            </a>
+            <Link
+              href="/parceiros"
+              className="hover:text-emerald-400 transition"
+            >
+              Parceiros
+            </Link>
             <Link
               href="/barbearia-prime"
               className="text-orange-400 hover:text-orange-300 transition"
@@ -501,6 +510,72 @@ export default function SaaSLandingPage() {
                 </div>
               </div>
             ))}
+          </div>
+        </section>
+
+        {/* Política de Reembolso — Garantia de 1 Mês (30 dias) */}
+        <section
+          id="garantia"
+          className="scroll-mt-24 max-w-6xl mx-auto px-4 sm:px-6 py-10"
+        >
+          <div className="rounded-3xl border border-emerald-500/40 bg-gradient-to-br from-emerald-500/12 via-zinc-950 to-zinc-950 p-7 sm:p-10 flex flex-col md:flex-row items-center gap-6 shadow-2xl shadow-emerald-950/20">
+            <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl bg-emerald-500/15 border border-emerald-500/40 text-emerald-400 flex items-center justify-center shrink-0">
+              <ShieldCheck className="w-9 h-9 sm:w-11 sm:h-11" />
+            </div>
+            <div className="flex-1 text-center md:text-left space-y-2">
+              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-extrabold uppercase tracking-widest bg-emerald-500/15 border border-emerald-500/35 text-emerald-300">
+                Política de Reembolso • Risco Zero
+              </span>
+              <h2 className="font-display text-2xl sm:text-4xl uppercase tracking-wide text-white">
+                Use por 1 mês. Se não gostar, devolvemos 100% do seu dinheiro.
+              </h2>
+              <p className="text-sm text-zinc-300 leading-relaxed max-w-2xl">
+                Coloque o <strong className="text-white">{SAAS_INFO.name}</strong> para rodar na sua barbearia por 30 dias completos. Se por qualquer motivo você achar que não valeu a pena, basta avisar dentro do primeiro mês que estornamos integralmente o valor pago no seu Pix — sem multas, sem fidelidade e sem letras miúdas.
+              </p>
+            </div>
+            <div className="shrink-0">
+              <Link
+                href="/contratos?tipo=cliente"
+                className="inline-flex items-center gap-2 rounded-2xl border border-emerald-500/45 bg-emerald-500/15 px-5 py-3 text-xs font-extrabold uppercase tracking-wider text-emerald-300 hover:bg-emerald-500 hover:text-zinc-950 transition"
+              >
+                <FileText className="w-4 h-4" />
+                Ver Termo de Garantia
+              </Link>
+            </div>
+          </div>
+        </section>
+
+        {/* Programa de Parceiros */}
+        <section className="max-w-6xl mx-auto px-4 sm:px-6 pb-10">
+          <div className="rounded-3xl border border-zinc-800 bg-zinc-950/90 p-7 sm:p-9 flex flex-col md:flex-row items-center justify-between gap-6">
+            <div className="space-y-2 text-center md:text-left">
+              <span className="inline-flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-widest text-orange-400">
+                <Handshake className="w-4 h-4" />
+                Programa de Parceiros Navalho
+              </span>
+              <h2 className="font-display text-2xl sm:text-3xl uppercase tracking-wide text-white">
+                Indique barbearias e ganhe 100% do 1º mês pago
+              </h2>
+              <p className="text-sm text-zinc-400 max-w-xl">
+                Conhece barbeiros ou donos de barbearia? Cadastre-se como parceiro, envie indicações e receba no Pix o valor integral do primeiro mês de cada venda fechada.
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center justify-center gap-2.5 shrink-0">
+              <Link
+                href="/parceiros"
+                className="inline-flex items-center gap-2 rounded-2xl bg-orange-500 px-5 py-3 text-xs font-extrabold uppercase tracking-wider text-zinc-950 hover:bg-orange-400 transition"
+              >
+                <Handshake className="w-4 h-4" />
+                Quero Ser Parceiro
+              </Link>
+              <Link
+                href="/contratos?tipo=parceiro"
+                className="inline-flex items-center gap-2 rounded-2xl border border-zinc-700 bg-zinc-900 px-4 py-3 text-xs font-bold text-zinc-200 hover:border-orange-500/50 transition"
+              >
+                <FileText className="w-4 h-4 text-orange-400" />
+                Termo do Parceiro
+              </Link>
+            </div>
           </div>
         </section>
 

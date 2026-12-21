@@ -18,6 +18,7 @@ import {
   CalendarDays,
   ExternalLink,
   Images,
+  LifeBuoy,
   Loader2,
   LogOut,
   MessageCircle,
@@ -38,6 +39,7 @@ import { AdminCustomersTab } from "@/components/admin/AdminCustomersTab";
 import { AdminDashboardTab } from "@/components/admin/AdminDashboardTab";
 import { AdminGalleryTab } from "@/components/admin/AdminGalleryTab";
 import { AdminInventoryTab } from "@/components/admin/AdminInventoryTab";
+import { AdminTicketsTab } from "@/components/admin/AdminTicketsTab";
 import { ChangelogModal } from "@/components/admin/ChangelogModal";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import {
@@ -55,7 +57,8 @@ type AdminTab =
   | "inventory"
   | "catalog"
   | "gallery"
-  | "config";
+  | "config"
+  | "tickets";
 
 function TenantAdminContent() {
   const params = useParams<{ slug: string }>();
@@ -402,6 +405,19 @@ function TenantAdminContent() {
           </div>
 
           <div className="flex items-center gap-1.5 shrink-0">
+            <button
+              type="button"
+              onClick={() => setActiveTab("tickets")}
+              className={`inline-flex items-center gap-1 rounded-xl border px-2.5 py-1.5 text-[11px] font-bold transition cursor-pointer ${
+                activeTab === "tickets"
+                  ? "border-orange-500 bg-orange-500 text-zinc-950"
+                  : "border-zinc-800 bg-zinc-900 text-zinc-300 hover:border-orange-500/50 hover:text-orange-300"
+              }`}
+              title="Suporte & Tickets"
+            >
+              <LifeBuoy className="w-3.5 h-3.5" />
+              <span className="hidden xs:inline sm:inline">Suporte</span>
+            </button>
             <ThemeToggle className="w-8 h-8" />
             {isSuperAdmin && (
               <Link
@@ -573,6 +589,12 @@ function TenantAdminContent() {
           <AdminAccessTab
             slug={tenant.slug}
             barbershopName={tenant.name}
+            getAuthHeaders={getAuthHeaders}
+          />
+        )}
+        {activeTab === "tickets" && (
+          <AdminTicketsTab
+            slug={tenant.slug}
             getAuthHeaders={getAuthHeaders}
           />
         )}

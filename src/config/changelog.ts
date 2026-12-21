@@ -12,9 +12,32 @@ export interface ChangelogEntry {
   items: ChangelogItem[];
 }
 
-export const APP_VERSION = "1.8.0";
+export const APP_VERSION = "1.9.0";
 
 export const CHANGELOG: ChangelogEntry[] = [
+  {
+    version: "1.9.0",
+    date: "21/12/2026",
+    title: "Suporte por Tickets (Chat com Imagens), Vitrine de Produtos e Garantia 30 Dias",
+    items: [
+      {
+        type: "feature",
+        text: "Nova área de Suporte & Tickets no topo do painel administrativo: abra chamados com texto e prints/imagens e acompanhe as respostas em formato de chat direto com a equipe Navalho.",
+      },
+      {
+        type: "feature",
+        text: "Vitrine pública de Produtos na landing page da barbearia com carrinho de compras que envia o pedido direto para o WhatsApp e botão Ativo/Oculto no estoque.",
+      },
+      {
+        type: "feature",
+        text: "Programa de Parceiros (/parceiros) com comissão de 100% do 1º mês e Gerador de Contratos/Termos de Concordância (/contratos) para clientes e parceiros.",
+      },
+      {
+        type: "improvement",
+        text: "Retenção automática de backups de 7 dias no Firestore e Google Drive.",
+      },
+    ],
+  },
   {
     version: "1.8.0",
     date: "21/12/2026",

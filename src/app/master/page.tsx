@@ -19,9 +19,12 @@ import {
   Check,
   CreditCard,
   ExternalLink,
+  FileText,
+  Handshake,
   Loader2,
   LogOut,
   MailPlus,
+  MessageSquare,
   Palette,
   Pencil,
   Plus,
@@ -42,6 +45,8 @@ import {
   MasterPaymentsModal,
   MasterTemplateReleaseModal,
 } from "@/components/master/MasterBillingAndTemplatesModals";
+import { MasterPartnersPanel } from "@/components/master/MasterPartnersPanel";
+import { MasterTicketsPanel } from "@/components/master/MasterTicketsPanel";
 import { createGoogleProvider, getClientAuth } from "@/lib/firebase-client";
 import { formatPhoneInput } from "@/lib/phone";
 import { getFortalezaNow } from "@/lib/schedule";
@@ -161,6 +166,10 @@ export default function MasterAdminPage() {
   const [paymentsModalTenant, setPaymentsModalTenant] =
     useState<TenantRecord | null>(null);
   const [templateReleaseOpen, setTemplateReleaseOpen] = useState(false);
+  const [masterSection, setMasterSection] = useState<
+    "tenants" | "tickets" | "partners"
+  >("tenants");
+  const [unreadTicketsCount, setUnreadTicketsCount] = useState(0);
   const [todayIso, setTodayIso] = useState("");
 
   useEffect(() => {
@@ -682,6 +691,75 @@ export default function MasterAdminPage() {
       </header>
 
       <main className="max-w-6xl mx-auto px-4 sm:px-6 pt-6 space-y-6">
+        {/* Navegação principal do Master */}
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-zinc-800/90 pb-4">
+          <div className="flex items-center gap-2 flex-wrap">
+            <button
+              type="button"
+              onClick={() => setMasterSection("tenants")}
+              className={`inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-xs font-extrabold uppercase tracking-wider border transition cursor-pointer ${
+                masterSection === "tenants"
+                  ? "border-orange-500 bg-orange-500 text-zinc-950"
+                  : "border-zinc-800 bg-zinc-950 text-zinc-300 hover:border-orange-500/40"
+              }`}
+            >
+              <Building2 className="w-4 h-4" />
+              Barbearias ({stats.total})
+            </button>
+            <button
+              type="button"
+              onClick={() => setMasterSection("tickets")}
+              className={`inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-xs font-extrabold uppercase tracking-wider border transition cursor-pointer ${
+                masterSection === "tickets"
+                  ? "border-orange-500 bg-orange-500 text-zinc-950"
+                  : "border-zinc-800 bg-zinc-950 text-zinc-300 hover:border-orange-500/40"
+              }`}
+            >
+              <MessageSquare className="w-4 h-4" />
+              Tickets (Chat)
+              {unreadTicketsCount > 0 && (
+                <span className="px-1.5 py-0.5 rounded-full text-[10px] font-extrabold bg-red-500 text-white">
+                  {unreadTicketsCount}
+                </span>
+              )}
+            </button>
+            <button
+              type="button"
+              onClick={() => setMasterSection("partners")}
+              className={`inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-xs font-extrabold uppercase tracking-wider border transition cursor-pointer ${
+                masterSection === "partners"
+                  ? "border-orange-500 bg-orange-500 text-zinc-950"
+                  : "border-zinc-800 bg-zinc-950 text-zinc-300 hover:border-orange-500/40"
+              }`}
+            >
+              <Handshake className="w-4 h-4" />
+              Parceiros
+            </button>
+          </div>
+
+          <Link
+            href="/contratos"
+            target="_blank"
+            className="inline-flex items-center gap-1.5 rounded-xl border border-zinc-700 bg-zinc-900 px-3.5 py-2 text-xs font-bold text-zinc-200 hover:border-orange-500/50 hover:text-orange-300 transition"
+          >
+            <FileText className="w-4 h-4 text-orange-400" />
+            Contratos &amp; Termos
+          </Link>
+        </div>
+
+        {masterSection === "tickets" && (
+          <MasterTicketsPanel
+            getAuthHeaders={getAuthHeaders}
+            onUnreadCountChange={setUnreadTicketsCount}
+          />
+        )}
+
+        {masterSection === "partners" && (
+          <MasterPartnersPanel getAuthHeaders={getAuthHeaders} />
+        )}
+
+        {masterSection === "tenants" && (
+          <>
         {/* KPIs */}
         <div className="grid grid-cols-2 lg:grid-cols-5 gap-3">
           <div className="rounded-2xl border border-zinc-800 bg-zinc-950 p-4">
@@ -1021,6 +1099,8 @@ export default function MasterAdminPage() {
               </div>
             ))}
           </div>
+        )}
+          </>
         )}
       </main>
 
