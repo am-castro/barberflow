@@ -110,6 +110,12 @@ export function SiteFooter({ tenant }: { tenant?: TenantPublicInfo }) {
                 Planos
               </Link>
               <Link
+                href="/contratos?tipo=termos"
+                className="px-3 py-1.5 rounded-lg text-zinc-400 hover:text-white hover:bg-zinc-900 transition"
+              >
+                Termos de Uso
+              </Link>
+              <Link
                 href="/barbearia-prime"
                 className="px-3.5 py-1.5 rounded-lg bg-orange-500/15 border border-orange-500/30 text-orange-300 font-semibold hover:bg-orange-500 hover:text-zinc-950 transition"
               >

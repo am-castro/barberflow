@@ -540,11 +540,11 @@ export default function SaaSLandingPage() {
             </div>
             <div className="shrink-0">
               <Link
-                href="/contratos?tipo=cliente"
+                href="/contratos?tipo=termos"
                 className="inline-flex items-center gap-2 rounded-2xl border border-emerald-500/45 bg-emerald-500/15 px-5 py-3 text-xs font-extrabold uppercase tracking-wider text-emerald-300 hover:bg-emerald-500 hover:text-zinc-950 transition"
               >
                 <FileText className="w-4 h-4" />
-                Ver Termo de Uso
+                Ver Termos de Uso
               </Link>
             </div>
           </div>

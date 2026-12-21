@@ -1,3 +1,52 @@
+export interface ContractDocument {
+  title: string;
+  subtitle: string;
+  dateLabel: string;
+  clauses: Array<{ heading: string; body: string }>;
+}
+
+export function buildTermsOfUseClauses(dateLabel: string): ContractDocument {
+  return {
+    title: "TERMOS DE USO E POLÍTICA DA PLATAFORMA — NAVALHETE",
+    subtitle: "Regras gerais de utilização do sistema SaaS Navalhete para barbearias e estabelecimentos parceiros",
+    dateLabel,
+    clauses: [
+      {
+        heading: "1. ACEITAÇÃO DOS TERMOS",
+        body: "Ao acessar, cadastrar uma barbearia, utilizar o período gratuito de teste ou contratar qualquer plano da plataforma NAVALHETE, o usuário declara ter lido, compreendido e concordado integralmente com estes Termos de Uso. Caso não concorde com qualquer disposição, não deverá utilizar o sistema.",
+      },
+      {
+        heading: "2. DESCRIÇÃO DO SERVIÇO",
+        body: "O NAVALHETE é uma plataforma online (SaaS) voltada à gestão de barbearias, incluindo página pública personalizada, agendamento online, gestão de clientes, estoque e vendas de produtos, controle financeiro, relatórios gerenciais, backups em nuvem e suporte via tickets.",
+      },
+      {
+        heading: "3. PERÍODO GRATUITO DE TESTE (30 DIAS)",
+        body: "Toda nova barbearia cadastrada recebe uma licença de teste gratuita de 30 (trinta) dias corridos, sem cobrança inicial. Durante esse período, o estabelecimento pode avaliar todas as funcionalidades disponíveis. Ao término dos 30 dias, o uso contínuo depende da ativação de um plano pago.",
+      },
+      {
+        heading: "4. ASSINATURA, PAGAMENTO E EMISSÃO DO CONTRATO",
+        body: "A assinatura pode ser ativada a qualquer momento pela área de Assinatura do painel administrativo, via Pix ou Cartão de Crédito recorrente (processados pelo Mercado Pago). O contrato nominal de prestação de serviço é preenchido e disponibilizado automaticamente no painel somente após a confirmação do pagamento. Não há fidelidade contratual: o cliente pode cancelar a recorrência quando desejar.",
+      },
+      {
+        heading: "5. INADIMPLÊNCIA E SUSPENSÃO AUTOMÁTICA",
+        body: "Caso a licença de teste encerre sem ativação de plano ou ocorra falta de pagamento na renovação mensal, o site público da barbearia e as funcionalidades administrativas serão automaticamente suspensos até a regularização. A área de Pagamento e a área de Suporte (Tickets) permanecem sempre acessíveis para regularização imediata.",
+      },
+      {
+        heading: "6. RESPONSABILIDADE PELOS DADOS E CONTEÚDO (LGPD)",
+        body: "A barbearia é a única controladora e responsável pelos dados de seus clientes, agendamentos, preços, fotos e informações inseridas no sistema. O NAVALHETE mantém os dados de cada barbearia em ambiente isolado e oferece ferramenta de exportação de backup completo (.json) a qualquer tempo.",
+      },
+      {
+        heading: "7. SUPORTE TÉCNICO E DISPONIBILIDADE",
+        body: "O suporte técnico é prestado diretamente pela área de Suporte (Tickets com texto e prints) dentro do painel administrativo e pelo canal oficial de WhatsApp. O NAVALHETE emprega boas práticas para manter alta disponibilidade, podendo realizar manutenções programadas e atualizações contínuas de segurança.",
+      },
+      {
+        heading: "8. PROPRIEDADE INTELECTUAL E USO INDEVIDO",
+        body: "O código-fonte, marcas, layout e identidade visual do NAVALHETE pertencem exclusivamente ao seu desenvolvedor. É proibida a cópia, engenharia reversa, revenda não autorizada ou uso da plataforma para fins ilícitos, sob pena de suspensão imediata da conta.",
+      },
+    ],
+  };
+}
+
 export interface ClientContractData {
   barbershopName: string;
   responsibleName: string;

@@ -1,6 +1,7 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import Link from "next/link";
 import {
   AlertTriangle,
   Check,
@@ -8,14 +9,17 @@ import {
   Copy,
   CreditCard,
   ExternalLink,
+  FileText,
   Gift,
   Loader2,
   Lock,
   MessageCircle,
+  Printer,
   QrCode,
   RefreshCw,
   ShieldCheck,
   Sparkles,
+  X,
 } from "lucide-react";
 import {
   formatPriceBRL,
@@ -23,6 +27,7 @@ import {
   SAAS_PLANS,
 } from "@/config/barbershop";
 import type { TenantBillingSummary } from "@/lib/billing";
+import { buildClientContractClauses } from "@/lib/contracts";
 import type { TenantPaymentRecord, TenantPlan } from "@/lib/tenants-store";
 
 interface AdminBillingTabProps {
@@ -91,6 +96,7 @@ export function AdminBillingTab({
   const [startingSub, setStartingSub] = useState(false);
   const [cancellingSub, setCancellingSub] = useState(false);
   const [savingPlan, setSavingPlan] = useState(false);
+  const [contractOpen, setContractOpen] = useState(false);
   const [feedback, setFeedback] = useState<{
     type: "success" | "error" | "info";
     text: string;
@@ -307,6 +313,22 @@ export function AdminBillingTab({
     setTimeout(() => setCopiedPix(false), 2500);
   }
 
+  const currentPlanObj =
+    SAAS_PLANS.find((p) => p.id === selectedPlan) ?? SAAS_PLANS[1];
+
+  const filledContract = useMemo(() => {
+    if (!data?.billing.hasPaidBefore) return null;
+    return buildClientContractClauses({
+      barbershopName,
+      responsibleName: userEmail || barbershopName,
+      documentId: `Conta: /${slug}`,
+      phone: userEmail || "Cadastrado no painel",
+      planName: currentPlanObj.name,
+      monthlyPriceLabel: `${currentPlanObj.priceLabel}/mês`,
+      dateLabel: formatIsoBR(data.billing.firstPaidAt),
+    });
+  }, [data, barbershopName, userEmail, slug, currentPlanObj]);
+
   if (loading || !data) {
     return (
       <div className="py-16 flex items-center justify-center gap-2 text-sm text-zinc-400">
@@ -317,8 +339,6 @@ export function AdminBillingTab({
   }
 
   const { billing, tenant, mpConfigured } = data;
-  const currentPlanObj =
-    SAAS_PLANS.find((p) => p.id === selectedPlan) ?? SAAS_PLANS[1];
 
   return (
     <div className="space-y-5 pb-8">
@@ -689,6 +709,20 @@ export function AdminBillingTab({
           </div>
         )}
 
+        {/* Aviso de aceite dos Termos de Uso */}
+        <p className="text-[11px] text-zinc-400 leading-relaxed">
+          Ao efetuar o pagamento, você concorda com os{" "}
+          <Link
+            href="/contratos?tipo=termos"
+            target="_blank"
+            className="text-orange-400 hover:underline font-semibold"
+          >
+            Termos de Uso
+          </Link>{" "}
+          do {SAAS_INFO.name}. O contrato nominal da sua barbearia é preenchido
+          e liberado automaticamente aqui após a confirmação do pagamento.
+        </p>
+
         {/* Fallback caso Mercado Pago ainda não tenha token configurado */}
         {!mpConfigured && (
           <div className="rounded-2xl border border-amber-500/35 bg-amber-500/10 p-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-xs">
@@ -715,6 +749,94 @@ export function AdminBillingTab({
           </div>
         )}
       </div>
+
+      {/* Contrato Preenchido Automaticamente (liberado apenas após pagamento) */}
+      {billing.hasPaidBefore && filledContract && (
+        <div className="rounded-3xl border border-emerald-500/35 bg-emerald-500/5 p-5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+          <div className="space-y-1">
+            <h3 className="text-sm font-bold text-white flex items-center gap-2">
+              <FileText className="w-4 h-4 text-emerald-400" />
+              Contrato de Assinatura Emitido
+            </h3>
+            <p className="text-xs text-zinc-300">
+              Preenchido automaticamente para{" "}
+              <strong className="text-white">{barbershopName}</strong> (Plano{" "}
+              {currentPlanObj.name} • {currentPlanObj.priceLabel}/mês) após a
+              confirmação do pagamento em {formatIsoBR(billing.firstPaidAt)}.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => setContractOpen(true)}
+            className="shrink-0 inline-flex items-center gap-1.5 rounded-xl bg-emerald-500 px-4 py-2.5 text-xs font-extrabold uppercase tracking-wider text-zinc-950 hover:bg-emerald-400 transition cursor-pointer"
+          >
+            <FileText className="w-4 h-4" />
+            Ver / Imprimir Contrato
+          </button>
+        </div>
+      )}
+
+      {/* Modal do Contrato Preenchido (somente leitura) */}
+      {contractOpen && filledContract && (
+        <div className="fixed inset-0 z-50 bg-black/85 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
+          <div className="w-full max-w-2xl rounded-3xl border border-zinc-800 bg-zinc-950 p-6 space-y-5 my-8 max-h-[88vh] overflow-y-auto print:bg-white print:text-black">
+            <div className="flex items-start justify-between gap-3 border-b border-zinc-800 pb-4">
+              <div>
+                <p className="text-[11px] font-bold uppercase tracking-widest text-emerald-400">
+                  Contrato Oficial • Pagamento Confirmado
+                </p>
+                <h3 className="font-display text-xl uppercase text-white mt-0.5">
+                  {filledContract.title}
+                </h3>
+                <p className="text-xs text-zinc-400 mt-1">
+                  {filledContract.subtitle}
+                </p>
+                <p className="text-[11px] text-zinc-500">
+                  Emitido em {filledContract.dateLabel}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setContractOpen(false)}
+                className="p-1.5 rounded-lg text-zinc-400 hover:text-white cursor-pointer print:hidden"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <div className="space-y-4">
+              {filledContract.clauses.map((c) => (
+                <div key={c.heading} className="space-y-1">
+                  <h4 className="text-xs font-extrabold uppercase tracking-wide text-orange-300">
+                    {c.heading}
+                  </h4>
+                  <p className="text-xs text-zinc-300 leading-relaxed text-justify">
+                    {c.body}
+                  </p>
+                </div>
+              ))}
+            </div>
+
+            <div className="flex flex-wrap items-center justify-end gap-2 pt-3 border-t border-zinc-800 print:hidden">
+              <button
+                type="button"
+                onClick={() => window.print()}
+                className="inline-flex items-center gap-1.5 rounded-xl bg-orange-500 px-4 py-2.5 text-xs font-extrabold uppercase tracking-wider text-zinc-950 hover:bg-orange-400 cursor-pointer"
+              >
+                <Printer className="w-4 h-4" />
+                Imprimir / PDF
+              </button>
+              <button
+                type="button"
+                onClick={() => setContractOpen(false)}
+                className="rounded-xl border border-zinc-700 px-4 py-2.5 text-xs font-semibold text-zinc-300 hover:text-white cursor-pointer"
+              >
+                Fechar
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Histórico de Pagamentos */}
       <div className="rounded-3xl border border-zinc-800 bg-zinc-950/90 p-5 space-y-3">

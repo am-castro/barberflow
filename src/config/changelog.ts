@@ -12,9 +12,24 @@ export interface ChangelogEntry {
   items: ChangelogItem[];
 }
 
-export const APP_VERSION = "1.12.1";
+export const APP_VERSION = "1.13.0";
 
 export const CHANGELOG: ChangelogEntry[] = [
+  {
+    version: "1.13.0",
+    date: "21/12/2026",
+    title: "Termos de Uso Oficiais e Contrato Automático Após Pagamento",
+    items: [
+      {
+        type: "feature",
+        text: "Adicionados Termos de Uso completos da plataforma Navalhete em /contratos (somente leitura) com link no rodapé e na tela de Assinatura.",
+      },
+      {
+        type: "improvement",
+        text: "O contrato de assinatura não é mais preenchido manualmente pelo usuário: agora é gerado e preenchido automaticamente na aba Assinatura somente após a confirmação do pagamento.",
+      },
+    ],
+  },
   {
     version: "1.12.1",
     date: "21/12/2026",
