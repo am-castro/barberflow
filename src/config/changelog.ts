@@ -12,9 +12,28 @@ export interface ChangelogEntry {
   items: ChangelogItem[];
 }
 
-export const APP_VERSION = "1.7.0";
+export const APP_VERSION = "1.8.0";
 
 export const CHANGELOG: ChangelogEntry[] = [
+  {
+    version: "1.8.0",
+    date: "21/12/2026",
+    title: "Venda de Produtos, Estoque e Gastos / Mantimentos",
+    items: [
+      {
+        type: "feature",
+        text: "Nova aba Produtos para cadastrar pomadas, óleos e acessórios com valor de compra, valor de venda, margem automática e controle de estoque.",
+      },
+      {
+        type: "feature",
+        text: "Registro rápido de vendas com baixa automática de estoque, cálculo de taxas e lucro líquido real.",
+      },
+      {
+        type: "feature",
+        text: "Lançamento de gastos e mantimentos (secador, pentes, lâminas, aluguel) descontados no novo card Resultado Final no Bolso do Painel.",
+      },
+    ],
+  },
   {
     version: "1.7.0",
     date: "21/12/2026",

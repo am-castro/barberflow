@@ -21,6 +21,7 @@ import {
   Loader2,
   LogOut,
   MessageCircle,
+  Package,
   Scissors,
   Settings,
   ShieldAlert,
@@ -36,6 +37,7 @@ import { AdminCatalogTab } from "@/components/admin/AdminCatalogTab";
 import { AdminCustomersTab } from "@/components/admin/AdminCustomersTab";
 import { AdminDashboardTab } from "@/components/admin/AdminDashboardTab";
 import { AdminGalleryTab } from "@/components/admin/AdminGalleryTab";
+import { AdminInventoryTab } from "@/components/admin/AdminInventoryTab";
 import { ChangelogModal } from "@/components/admin/ChangelogModal";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import {
@@ -50,6 +52,7 @@ type AdminTab =
   | "dashboard"
   | "agenda"
   | "customers"
+  | "inventory"
   | "catalog"
   | "gallery"
   | "config";
@@ -359,6 +362,7 @@ function TenantAdminContent() {
     { id: "dashboard", label: "Painel", icon: BarChart3 },
     { id: "agenda", label: "Agenda", icon: CalendarDays },
     { id: "customers", label: "Clientes", icon: Users },
+    { id: "inventory", label: "Produtos", icon: Package },
     { id: "catalog", label: "Catálogo", icon: Scissors },
     { id: "gallery", label: "Fotos", icon: Images },
     { id: "config", label: "Config", icon: Settings },
@@ -542,6 +546,12 @@ function TenantAdminContent() {
             getAuthHeaders={getAuthHeaders}
           />
         )}
+        {activeTab === "inventory" && (
+          <AdminInventoryTab
+            slug={tenant.slug}
+            getAuthHeaders={getAuthHeaders}
+          />
+        )}
         {activeTab === "catalog" && (
           <AdminCatalogTab
             slug={tenant.slug}
@@ -572,7 +582,7 @@ function TenantAdminContent() {
 
       {/* Bottom Tab Bar PWA */}
       <nav className="fixed bottom-0 inset-x-0 z-30 border-t border-zinc-800/90 bg-zinc-950/95 backdrop-blur-md">
-        <div className="max-w-4xl mx-auto grid grid-cols-6 gap-0.5 px-1.5 py-2">
+        <div className="max-w-4xl mx-auto grid grid-cols-7 gap-0.5 px-1 py-2">
           {tabs.map((tab) => {
             const Icon = tab.icon;
             const active = activeTab === tab.id;
@@ -581,14 +591,14 @@ function TenantAdminContent() {
                 key={tab.id}
                 type="button"
                 onClick={() => setActiveTab(tab.id)}
-                className={`flex flex-col items-center justify-center gap-1 py-1.5 rounded-xl transition cursor-pointer ${
+                className={`flex flex-col items-center justify-center gap-1 py-1.5 px-0.5 rounded-xl transition cursor-pointer min-w-0 ${
                   active
                     ? "bg-orange-500/15 text-orange-400"
                     : "text-zinc-500 hover:text-zinc-300"
                 }`}
               >
-                <Icon className="w-4 h-4" />
-                <span className="text-[10px] font-bold leading-none">
+                <Icon className="w-4 h-4 shrink-0" />
+                <span className="text-[9px] sm:text-[10px] font-bold leading-none truncate max-w-full">
                   {tab.label}
                 </span>
               </button>

@@ -9,6 +9,12 @@ import type { AppointmentRecord } from "@/lib/appointments-store";
 import { saveCatalog } from "@/lib/catalog-store";
 import { upsertCustomer } from "@/lib/customers-store";
 import { getFirestoreDb } from "@/lib/firebase";
+import {
+  createExpense,
+  listProducts,
+  recordProductSale,
+  upsertProduct,
+} from "@/lib/inventory-store";
 import { getFortalezaNow, minutesToTime, timeToMinutes } from "@/lib/schedule";
 import {
   getDefaultScheduleSettings,
@@ -204,6 +210,106 @@ export async function ensureDemoTenantSeeded(): Promise<void> {
       JSON.stringify(records, null, 2),
       "utf-8"
     );
+  }
+
+  // Produtos, vendas e gastos de demonstração
+  const existingProducts = await listProducts(slug);
+  if (existingProducts.length === 0) {
+    const p1 = await upsertProduct(slug, {
+      id: "demo-pomada-matte",
+      name: "Pomada Modeladora Matte 150g",
+      category: "Pomada",
+      costCents: 1800,
+      saleCents: 4200,
+      stockQty: 14,
+      minStock: 4,
+    });
+    const p2 = await upsertProduct(slug, {
+      id: "demo-oleo-barba",
+      name: "Óleo para Barba Amadeirado 30ml",
+      category: "Óleo",
+      costCents: 1500,
+      saleCents: 3800,
+      stockQty: 9,
+      minStock: 3,
+    });
+    const p3 = await upsertProduct(slug, {
+      id: "demo-balm-barba",
+      name: "Balm Hidratante de Barba 120ml",
+      category: "Balm",
+      costCents: 1900,
+      saleCents: 4500,
+      stockQty: 3,
+      minStock: 3,
+    });
+    const p4 = await upsertProduct(slug, {
+      id: "demo-shampoo-mentol",
+      name: "Shampoo Mentolado 3 em 1",
+      category: "Shampoo",
+      costCents: 1600,
+      saleCents: 3500,
+      stockQty: 2,
+      minStock: 3,
+    });
+
+    await recordProductSale(slug, {
+      productId: p1.id,
+      quantity: 2,
+      feePercent: 0.37,
+      paymentMethodName: "Pix",
+      barberName: BARBERS[0]?.name,
+      customerName: "Matheus Oliveira",
+      date: addDaysIso(todayIso, -1),
+    });
+    await recordProductSale(slug, {
+      productId: p2.id,
+      quantity: 1,
+      feePercent: 1.99,
+      paymentMethodName: "Débito",
+      barberName: BARBERS[1]?.name,
+      customerName: "Thiago Nogueira",
+      date: addDaysIso(todayIso, -3),
+    });
+    await recordProductSale(slug, {
+      productId: p3.id,
+      quantity: 1,
+      feePercent: 0,
+      paymentMethodName: "Dinheiro",
+      barberName: BARBERS[0]?.name,
+      customerName: "Pedro Henrique Lima",
+      date: addDaysIso(todayIso, -5),
+    });
+    await recordProductSale(slug, {
+      productId: p1.id,
+      quantity: 1,
+      feePercent: 3.99,
+      paymentMethodName: "Crédito",
+      barberName: BARBERS[2]?.name,
+      customerName: "Gabriel Ferreira",
+      date: addDaysIso(todayIso, -8),
+    });
+    void p4;
+
+    await createExpense(slug, {
+      title: "Secador Profissional 2200W",
+      category: "Equipamento",
+      amountCents: 28900,
+      date: addDaysIso(todayIso, -6),
+      notes: "Reposição bancada 2",
+    });
+    await createExpense(slug, {
+      title: "Caixa Lâminas + Gola Higiênica",
+      category: "Mantimento",
+      amountCents: 6800,
+      date: addDaysIso(todayIso, -3),
+      notes: "Uso diário da equipe",
+    });
+    await createExpense(slug, {
+      title: "Kit Pentes de Carbono (6 un.)",
+      category: "Mantimento",
+      amountCents: 5400,
+      date: addDaysIso(todayIso, -2),
+    });
   }
 
   seededInMemory = true;
