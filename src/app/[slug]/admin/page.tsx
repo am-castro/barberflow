@@ -140,6 +140,31 @@ function TenantAdminContent() {
     return { Authorization: `Bearer ${token}` };
   }, []);
 
+  useEffect(() => {
+    if (!authorized || !tenant) return;
+    const labels: Record<AdminTab, string> = {
+      dashboard: "Painel (Início)",
+      agenda: "Agenda",
+      customers: "Clientes",
+      inventory: "Estoque",
+      finance: "Financeiro",
+      config: "Configurações",
+      tickets: "Suporte & Tickets",
+    };
+    getAuthHeaders()
+      .then((headers) =>
+        fetch(`/api/t/${encodeURIComponent(tenant.slug)}/admin/analytics`, {
+          method: "POST",
+          headers: { ...headers, "Content-Type": "application/json" },
+          body: JSON.stringify({
+            screenKey: activeTab,
+            label: labels[activeTab],
+          }),
+        })
+      )
+      .catch(() => {});
+  }, [authorized, tenant, activeTab, getAuthHeaders]);
+
   const verifyAccess = useCallback(async () => {
     if (!slug) return;
     setVerifying(true);
@@ -361,31 +386,6 @@ function TenantAdminContent() {
       </div>
     );
   }
-
-  useEffect(() => {
-    if (!authorized || !tenant) return;
-    const labels: Record<AdminTab, string> = {
-      dashboard: "Painel (Início)",
-      agenda: "Agenda",
-      customers: "Clientes",
-      inventory: "Estoque",
-      finance: "Financeiro",
-      config: "Configurações",
-      tickets: "Suporte & Tickets",
-    };
-    getAuthHeaders()
-      .then((headers) =>
-        fetch(`/api/t/${encodeURIComponent(tenant.slug)}/admin/analytics`, {
-          method: "POST",
-          headers: { ...headers, "Content-Type": "application/json" },
-          body: JSON.stringify({
-            screenKey: activeTab,
-            label: labels[activeTab],
-          }),
-        })
-      )
-      .catch(() => {});
-  }, [authorized, tenant, activeTab, getAuthHeaders]);
 
   const tabs: Array<{
     id: AdminTab;
