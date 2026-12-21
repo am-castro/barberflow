@@ -103,8 +103,8 @@ export default function SaaSLandingPage() {
       {/* Header fixo */}
       <header className="sticky top-0 z-40 border-b border-zinc-800/80 bg-zinc-950/85 backdrop-blur-md">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
-          <Link href="/#inicio" className="flex items-center gap-2.5 group">
-            <div className="w-10 h-10 rounded-xl overflow-hidden border border-orange-500/40 bg-black flex items-center justify-center shadow-lg shadow-orange-950/40">
+          <Link href="/#inicio" className="flex items-center gap-2.5 group min-w-0">
+            <div className="w-10 h-10 rounded-xl overflow-hidden border border-orange-500/40 bg-black flex items-center justify-center shadow-lg shadow-orange-950/40 shrink-0">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 src="/logo-navalhete.jpg"
@@ -112,12 +112,12 @@ export default function SaaSLandingPage() {
                 className="w-full h-full object-cover"
               />
             </div>
-            <div>
+            <div className="min-w-0">
               <span className="font-display text-xl uppercase tracking-wider text-white block leading-none">
                 {SAAS_INFO.name}
               </span>
-              <span className="text-[10px] uppercase tracking-widest text-orange-400 font-semibold">
-                Para Barbearias que Crescem
+              <span className="block mt-1 text-[10px] leading-tight uppercase tracking-wider text-orange-400 font-semibold truncate">
+                Gestão para Barbearias
               </span>
             </div>
           </Link>

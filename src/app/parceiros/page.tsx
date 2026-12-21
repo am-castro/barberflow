@@ -131,11 +131,11 @@ export default function PartnersPage() {
                 className="w-full h-full object-cover"
               />
             </div>
-            <div>
+            <div className="min-w-0">
               <span className="font-display text-lg uppercase tracking-wider text-white block leading-none">
                 {SAAS_INFO.name}
               </span>
-              <span className="text-[10px] uppercase tracking-widest text-orange-400 font-bold">
+              <span className="block mt-1 text-[10px] leading-tight uppercase tracking-wider text-orange-400 font-bold truncate">
                 Programa de Parceiros
               </span>
             </div>
