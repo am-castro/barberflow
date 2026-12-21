@@ -1,5 +1,6 @@
 import { NextRequest } from "next/server";
 import { SAAS_INFO } from "@/config/barbershop";
+import { evaluateTenantBilling } from "@/lib/billing";
 import { ensureDemoTenantSeeded } from "@/lib/demo-seed";
 import { getTenant } from "@/lib/tenants-store";
 
@@ -102,7 +103,8 @@ export async function verifySuperAdminRequest(
 
 export async function verifyTenantAdminRequest(
   request: NextRequest,
-  slug: string
+  slug: string,
+  options?: { allowWhenLocked?: boolean }
 ): Promise<VerifiedUser> {
   // Barbearia modelo (demo) permite acesso livre ao painel quando ativa
   if (slug === SAAS_INFO.demoSlug) {
@@ -149,17 +151,22 @@ export async function verifyTenantAdminRequest(
     return user;
   }
 
-  if (!tenant.active) {
-    throw new AdminAuthError(
-      "Esta barbearia está desativada no momento. Entre em contato com o suporte.",
-      403
-    );
-  }
-
   const allowed = tenant.adminEmails.map(normalizeEmail);
   if (!allowed.includes(user.email)) {
     throw new AdminAuthError(
       `O e-mail ${user.email} não tem permissão para acessar o painel de "${tenant.name}".`,
+      403
+    );
+  }
+
+  const billing = evaluateTenantBilling(tenant);
+  if (billing.locked && !options?.allowWhenLocked) {
+    throw new AdminAuthError(
+      billing.lockReason === "trial_expired"
+        ? "Seu período gratuito de 30 dias encerrou. Ative sua assinatura na área de Pagamento para liberar o sistema."
+        : billing.lockReason === "subscription_overdue"
+          ? "Sua mensalidade está vencida. Regularize o pagamento na área de Assinatura para liberar o sistema."
+          : "Esta barbearia está temporariamente desativada. Regularize na área de Pagamento ou fale com o suporte.",
       403
     );
   }

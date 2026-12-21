@@ -12,9 +12,32 @@ export interface ChangelogEntry {
   items: ChangelogItem[];
 }
 
-export const APP_VERSION = "1.11.0";
+export const APP_VERSION = "1.12.0";
 
 export const CHANGELOG: ChangelogEntry[] = [
+  {
+    version: "1.12.0",
+    date: "21/12/2026",
+    title: "Licença de Teste 30 Dias, Pagamento Mercado Pago (Pix e Recorrente) e Novos Preços",
+    items: [
+      {
+        type: "feature",
+        text: "Nova área de Assinatura / Pagamento no painel administrativo com pagamento via Pix instantâneo (QR Code e Copia e Cola) e Cartão de Crédito recorrente pelo Mercado Pago.",
+      },
+      {
+        type: "feature",
+        text: "Licença de teste gratuita de 30 dias para novas barbearias com bloqueio automático após o vencimento (mantendo sempre a tela de pagamento liberada para regularizar e desbloquear na hora).",
+      },
+      {
+        type: "feature",
+        text: "Botão de Solicitar Reembolso liberado dentro dos primeiros 30 dias após o primeiro pagamento confirmado e webhook automático do Mercado Pago para renovação.",
+      },
+      {
+        type: "improvement",
+        text: "Novos preços de lançamento mais acessíveis nos planos Essencial (R$ 29/mês), Profissional (R$ 49/mês) e Rede (R$ 89/mês).",
+      },
+    ],
+  },
   {
     version: "1.11.0",
     date: "21/12/2026",

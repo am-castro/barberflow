@@ -75,11 +75,14 @@ export const SAAS_PLANS = [
   {
     id: "essencial",
     name: "Essencial",
-    priceLabel: "R$ 49",
+    priceLabel: "R$ 29",
+    originalPriceLabel: "R$ 49",
+    priceCents: 2900,
     period: "/mês",
     description: "Para quem quer sair do caderno e profissionalizar a agenda hoje.",
     highlight: false,
     features: [
+      "30 dias grátis para testar sem compromisso",
       "Site exclusivo com sua marca, logo e fotos",
       "Link pronto na bio para agendar em 20 segundos",
       "Fim de horários duplicados ou furos na agenda",
@@ -91,12 +94,15 @@ export const SAAS_PLANS = [
   {
     id: "profissional",
     name: "Profissional",
-    priceLabel: "R$ 89",
+    priceLabel: "R$ 49",
+    originalPriceLabel: "R$ 89",
+    priceCents: 4900,
     period: "/mês",
     description: "O favorito das barbearias que querem faturar mais e fidelizar clientes.",
     highlight: true,
     badge: "Mais Escolhido",
     features: [
+      "30 dias grátis para testar sem compromisso",
       "Tudo do plano Essencial + equipe de barbeiros",
       "Controle de caixa real: faturamento bruto, taxas e lucro limpo",
       "Cálculo automático das taxas da maquininha e Pix",
@@ -109,11 +115,14 @@ export const SAAS_PLANS = [
   {
     id: "multi",
     name: "Rede / Multi-Unidades",
-    priceLabel: "R$ 149",
+    priceLabel: "R$ 89",
+    originalPriceLabel: "R$ 149",
+    priceCents: 8900,
     period: "/mês",
     description: "Para quem tem mais de uma unidade ou equipe grande em expansão.",
     highlight: false,
     features: [
+      "30 dias grátis para testar sem compromisso",
       "Tudo do plano Profissional",
       "Equipe ilimitada com acessos individuais",
       "Implantação assistida e suporte prioritário no WhatsApp",
@@ -122,6 +131,10 @@ export const SAAS_PLANS = [
     ],
   },
 ] as const;
+
+export function getSaasPlanById(planId: string) {
+  return SAAS_PLANS.find((p) => p.id === planId) ?? SAAS_PLANS[1];
+}
 
 export const OPENING_HOURS: DaySchedule[] = [
   { dayOfWeek: 1, label: "Segunda-feira", shortLabel: "Seg", open: "09:00", close: "19:00" },

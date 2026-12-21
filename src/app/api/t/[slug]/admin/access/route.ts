@@ -4,6 +4,7 @@ import {
   SUPER_ADMIN_EMAILS,
   verifyTenantAdminRequest,
 } from "@/lib/admin-auth";
+import { evaluateTenantBilling } from "@/lib/billing";
 import { getTenant, updateTenantAdminEmails } from "@/lib/tenants-store";
 
 export async function GET(
@@ -12,7 +13,9 @@ export async function GET(
 ) {
   try {
     const { slug } = await context.params;
-    const user = await verifyTenantAdminRequest(request, slug);
+    const user = await verifyTenantAdminRequest(request, slug, {
+      allowWhenLocked: true,
+    });
     const tenant = await getTenant(slug);
     if (!tenant) {
       return NextResponse.json(
@@ -21,9 +24,12 @@ export async function GET(
       );
     }
 
+    const billing = evaluateTenantBilling(tenant);
+
     return NextResponse.json({
       user,
       tenant,
+      billing,
       admins: tenant.adminEmails,
       superAdmins: SUPER_ADMIN_EMAILS,
     });

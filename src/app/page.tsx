@@ -432,13 +432,13 @@ export default function SaaSLandingPage() {
         <section id="planos" className="scroll-mt-20 max-w-6xl mx-auto px-4 sm:px-6 py-16 sm:py-20 space-y-10">
           <div className="text-center space-y-2 max-w-2xl mx-auto">
             <p className="text-xs font-bold uppercase tracking-[0.2em] text-orange-400">
-              Custa menos que 2 cortes no mês
+              Preço de Lançamento • 30 Dias Grátis para Testar
             </p>
             <h2 className="font-display text-3xl sm:text-4xl uppercase tracking-wide text-white">
               Escolha o plano ideal para a sua barbearia
             </h2>
             <p className="text-sm text-zinc-400">
-              Valor fixo por mês, sem taxa escondida, sem comissão por atendimento e sem contrato de fidelidade.
+              Use 30 dias grátis sem compromisso. Depois, pague via Pix ou Cartão recorrente (Mercado Pago) sem fidelidade e sem comissão por corte.
             </p>
           </div>
 
@@ -467,11 +467,16 @@ export default function SaaSLandingPage() {
                     )}
                   </div>
 
-                  <div className="flex items-baseline gap-1.5 border-y border-zinc-800/80 py-4">
+                  <div className="flex items-baseline gap-2 border-y border-zinc-800/80 py-4">
                     <span className="font-display text-5xl font-bold text-white leading-none">
                       {plan.priceLabel}
                     </span>
                     <span className="text-xs text-zinc-400">{plan.period}</span>
+                    {"originalPriceLabel" in plan && (
+                      <span className="text-sm text-zinc-500 line-through ml-1">
+                        {plan.originalPriceLabel}
+                      </span>
+                    )}
                   </div>
 
                   <ul className="space-y-2.5 text-sm text-zinc-300">
@@ -524,13 +529,13 @@ export default function SaaSLandingPage() {
             </div>
             <div className="flex-1 text-center md:text-left space-y-2">
               <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-extrabold uppercase tracking-widest bg-emerald-500/15 border border-emerald-500/35 text-emerald-300">
-                Política de Reembolso • Risco Zero
+                Licença de Teste Gratuita • 30 Dias Grátis
               </span>
               <h2 className="font-display text-2xl sm:text-4xl uppercase tracking-wide text-white">
-                Use por 1 mês. Se não gostar, devolvemos 100% do seu dinheiro.
+                Use de graça por 30 dias. Só pague se aprovar.
               </h2>
               <p className="text-sm text-zinc-300 leading-relaxed max-w-2xl">
-                Coloque o <strong className="text-white">{SAAS_INFO.name}</strong> para rodar na sua barbearia por 30 dias completos. Se por qualquer motivo você achar que não valeu a pena, basta avisar dentro do primeiro mês que estornamos integralmente o valor pago no seu Pix — sem multas, sem fidelidade e sem letras miúdas.
+                Coloque o <strong className="text-white">{SAAS_INFO.name}</strong> para rodar na sua barbearia por 30 dias completos sem pagar nada. Quando vencer o teste, basta ativar pelo próprio painel via Pix ou Cartão recorrente (Mercado Pago) — e se quiser cancelar ou pedir reembolso nos primeiros 30 dias após o pagamento, devolvemos 100% sem burocracia.
               </p>
             </div>
             <div className="shrink-0">

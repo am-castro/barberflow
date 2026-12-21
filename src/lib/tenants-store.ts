@@ -30,6 +30,7 @@ export interface TenantPaymentRecord {
   paidAt: string; // ISO
   method: string;
   notes?: string;
+  mpPaymentId?: string;
 }
 
 export interface TenantRecord {
@@ -48,8 +49,15 @@ export interface TenantRecord {
   active: boolean;
   adminEmails: string[];
   billingDay?: number; // 1..28
+  trialEndsAt?: string; // "YYYY-MM-DD" (30 dias grátis a partir da criação)
   nextDueDate?: string; // "YYYY-MM-DD"
   paymentHistory?: TenantPaymentRecord[];
+  mpPreapprovalId?: string;
+  mpPreapprovalStatus?: string;
+  mpLastPaymentId?: string;
+  mpPayerEmail?: string;
+  refundRequestedAt?: string;
+  refundStatus?: "none" | "requested" | "refunded";
   activeTemplateId?: LandingTemplateId;
   ownedTemplateIds?: LandingTemplateId[];
   createdAt: string;
@@ -220,8 +228,15 @@ export interface UpsertTenantInput {
   active?: boolean;
   adminEmails?: string[];
   billingDay?: number;
+  trialEndsAt?: string;
   nextDueDate?: string;
   paymentHistory?: TenantPaymentRecord[];
+  mpPreapprovalId?: string;
+  mpPreapprovalStatus?: string;
+  mpLastPaymentId?: string;
+  mpPayerEmail?: string;
+  refundRequestedAt?: string;
+  refundStatus?: "none" | "requested" | "refunded";
   activeTemplateId?: LandingTemplateId;
   ownedTemplateIds?: LandingTemplateId[];
 }
@@ -268,10 +283,15 @@ export async function upsertTenant(
       ? Math.round(rawBillingDay)
       : 10;
 
+  const trialEndsAt =
+    typeof input.trialEndsAt === "string" && /^\d{4}-\d{2}-\d{2}$/.test(input.trialEndsAt)
+      ? input.trialEndsAt
+      : existing?.trialEndsAt ?? computeDefaultTrialEndDate(existing?.createdAt ?? now);
+
   const nextDueDate =
     typeof input.nextDueDate === "string" && /^\d{4}-\d{2}-\d{2}$/.test(input.nextDueDate)
       ? input.nextDueDate
-      : existing?.nextDueDate ?? computeDefaultNextDueDate(billingDay);
+      : existing?.nextDueDate ?? trialEndsAt;
 
   const ownedRaw = Array.isArray(input.ownedTemplateIds)
     ? input.ownedTemplateIds
@@ -333,8 +353,49 @@ export async function upsertTenant(
         ? sanitizeEmails(input.adminEmails)
         : existing?.adminEmails ?? [],
     billingDay,
+    trialEndsAt,
     nextDueDate,
     paymentHistory,
+    ...(input.mpPreapprovalId !== undefined
+      ? input.mpPreapprovalId
+        ? { mpPreapprovalId: input.mpPreapprovalId }
+        : {}
+      : existing?.mpPreapprovalId
+        ? { mpPreapprovalId: existing.mpPreapprovalId }
+        : {}),
+    ...(input.mpPreapprovalStatus !== undefined
+      ? input.mpPreapprovalStatus
+        ? { mpPreapprovalStatus: input.mpPreapprovalStatus }
+        : {}
+      : existing?.mpPreapprovalStatus
+        ? { mpPreapprovalStatus: existing.mpPreapprovalStatus }
+        : {}),
+    ...(input.mpLastPaymentId !== undefined
+      ? input.mpLastPaymentId
+        ? { mpLastPaymentId: input.mpLastPaymentId }
+        : {}
+      : existing?.mpLastPaymentId
+        ? { mpLastPaymentId: existing.mpLastPaymentId }
+        : {}),
+    ...(input.mpPayerEmail !== undefined
+      ? input.mpPayerEmail
+        ? { mpPayerEmail: input.mpPayerEmail }
+        : {}
+      : existing?.mpPayerEmail
+        ? { mpPayerEmail: existing.mpPayerEmail }
+        : {}),
+    ...(input.refundRequestedAt !== undefined
+      ? input.refundRequestedAt
+        ? { refundRequestedAt: input.refundRequestedAt }
+        : {}
+      : existing?.refundRequestedAt
+        ? { refundRequestedAt: existing.refundRequestedAt }
+        : {}),
+    ...(input.refundStatus !== undefined
+      ? { refundStatus: input.refundStatus }
+      : existing?.refundStatus
+        ? { refundStatus: existing.refundStatus }
+        : {}),
     activeTemplateId,
     ownedTemplateIds,
     createdAt: existing?.createdAt ?? now,
@@ -378,6 +439,17 @@ export async function deleteTenant(slug: string): Promise<void> {
   await writeLocalTenants(all.filter((t) => t.slug !== clean));
 }
 
+function computeDefaultTrialEndDate(createdIso: string): string {
+  const base = new Date(createdIso);
+  if (Number.isNaN(base.getTime())) {
+    const d = new Date();
+    d.setUTCDate(d.getUTCDate() + 30);
+    return d.toISOString().slice(0, 10);
+  }
+  base.setUTCDate(base.getUTCDate() + 30);
+  return base.toISOString().slice(0, 10);
+}
+
 function computeDefaultNextDueDate(billingDay: number): string {
   const now = new Date();
   let y = now.getUTCFullYear();
@@ -412,11 +484,21 @@ export async function recordTenantPayment(
     amountCents: number;
     method: string;
     notes?: string;
+    mpPaymentId?: string;
     advanceNextDueDate?: boolean;
+    reactivateTenant?: boolean;
   }
 ): Promise<TenantRecord> {
   const existing = await getTenant(slug);
   if (!existing) throw new Error("Barbearia não encontrada.");
+
+  // Evita duplicidade em webhooks repetidos do Mercado Pago
+  if (
+    input.mpPaymentId &&
+    (existing.paymentHistory ?? []).some((p) => p.mpPaymentId === input.mpPaymentId)
+  ) {
+    return existing;
+  }
 
   const now = new Date();
   const defaultMonthRef = `${now.getUTCFullYear()}-${String(
@@ -438,6 +520,7 @@ export async function recordTenantPayment(
     paidAt: now.toISOString(),
     method: (input.method || "Pix").trim().slice(0, 40),
     ...(input.notes?.trim() ? { notes: input.notes.trim().slice(0, 200) } : {}),
+    ...(input.mpPaymentId ? { mpPaymentId: input.mpPaymentId } : {}),
   };
 
   const nextHistory = [entry, ...(existing.paymentHistory ?? [])];
@@ -446,17 +529,22 @@ export async function recordTenantPayment(
 
   if (input.advanceNextDueDate !== false) {
     const todayIso = now.toISOString().slice(0, 10);
-    // Se estava vencido, avança a partir de hoje ou da data anterior até ficar no futuro
-    nextDueDate = addOneMonthIso(
-      nextDueDate < todayIso ? todayIso : nextDueDate,
-      billingDay
-    );
+    // Se estava vencido, avança 30 dias a partir de hoje; caso contrário avança 1 mês
+    if (nextDueDate < todayIso) {
+      const plus30 = new Date(now);
+      plus30.setUTCDate(plus30.getUTCDate() + 30);
+      nextDueDate = plus30.toISOString().slice(0, 10);
+    } else {
+      nextDueDate = addOneMonthIso(nextDueDate, billingDay);
+    }
   }
 
   return upsertTenant({
     ...existing,
+    active: input.reactivateTenant !== false ? true : existing.active,
     paymentHistory: nextHistory,
     nextDueDate,
+    ...(input.mpPaymentId ? { mpLastPaymentId: input.mpPaymentId } : {}),
   });
 }
 

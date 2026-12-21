@@ -36,8 +36,8 @@ export function buildClientContractClauses(data: ClientContractData) {
         body: `O presente termo formaliza a contratação da plataforma SaaS NAVALHETE pela barbearia ${shop}, representada por ${resp} (${docId}), contemplando página pública de agendamento, painel administrativo, controle financeiro, estoque/produtos, base de clientes e backup em nuvem, conforme o plano escolhido (${plan} — ${price}).`,
       },
       {
-        heading: "2. GARANTIA INCONDICIONAL DE REEMBOLSO (1º MÊS / 30 DIAS)",
-        body: "O CONTRATANTE possui garantia total de 30 (trinta) dias corridos a partir da data do pagamento da primeira mensalidade. Caso utilize a plataforma durante o primeiro mês e não fique satisfeito por qualquer motivo, poderá solicitar o cancelamento e o reembolso integral (100%) do valor pago no primeiro mês, via Pix, sem multas ou burocracia.",
+        heading: "2. LICENÇA DE TESTE (30 DIAS GRÁTIS) E GARANTIA DE REEMBOLSO",
+        body: "O CONTRATANTE recebe 30 (trinta) dias corridos gratuitos de licença de teste para utilizar todas as funcionalidades do NAVALHETE sem compromisso. Após o período de teste, o acesso continua mediante ativação da assinatura via Pix ou Cartão de Crédito recorrente (Mercado Pago). Além disso, caso solicite reembolso em até 30 (trinta) dias após o primeiro pagamento efetuado, o valor pago poderá ser estornado integralmente sem multas ou burocracia.",
       },
       {
         heading: "3. MENSALIDADE, VENCIMENTO E SUSPENSÃO",

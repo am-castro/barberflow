@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { SAAS_INFO } from "@/config/barbershop";
+import { evaluateTenantBilling } from "@/lib/billing";
 import { ensureDemoTenantSeeded } from "@/lib/demo-seed";
 import { getTenant } from "@/lib/tenants-store";
 
@@ -20,10 +21,12 @@ export async function GET(
       );
     }
 
-    if (!tenant.active) {
+    const billing = evaluateTenantBilling(tenant);
+    if (billing.locked) {
       return NextResponse.json(
         {
           inactive: true,
+          billingLocked: true,
           error:
             "Este site está temporariamente inativo no momento. O responsável pelo estabelecimento já foi notificado para regularizar o acesso.",
         },

@@ -16,10 +16,12 @@ import {
   AlertTriangle,
   BarChart3,
   CalendarDays,
+  CreditCard,
   ExternalLink,
   Images,
   LifeBuoy,
   Loader2,
+  Lock,
   LogOut,
   MessageCircle,
   Package,
@@ -35,6 +37,7 @@ import { getFortalezaNow } from "@/lib/schedule";
 import { SAAS_INFO } from "@/config/barbershop";
 import { AdminAccessTab, type ConfigSubTab } from "@/components/admin/AdminAccessTab";
 import { AdminAgendaTab } from "@/components/admin/AdminAgendaTab";
+import { AdminBillingTab } from "@/components/admin/AdminBillingTab";
 import { AdminCustomersTab } from "@/components/admin/AdminCustomersTab";
 import { AdminDashboardTab } from "@/components/admin/AdminDashboardTab";
 import { AdminFinanceTab } from "@/components/admin/AdminFinanceTab";
@@ -47,6 +50,7 @@ import {
   getUnseenChangelog,
   type ChangelogEntry,
 } from "@/config/changelog";
+import type { TenantBillingSummary } from "@/lib/billing";
 import { createGoogleProvider, getClientAuth } from "@/lib/firebase-client";
 import type { TenantRecord } from "@/lib/tenants-store";
 
@@ -57,7 +61,8 @@ type AdminTab =
   | "inventory"
   | "finance"
   | "config"
-  | "tickets";
+  | "tickets"
+  | "billing";
 
 function TenantAdminContent() {
   const params = useParams<{ slug: string }>();
@@ -73,6 +78,7 @@ function TenantAdminContent() {
   const [authorized, setAuthorized] = useState(false);
   const [isSuperAdmin, setIsSuperAdmin] = useState(false);
   const [tenant, setTenant] = useState<TenantRecord | null>(null);
+  const [billing, setBilling] = useState<TenantBillingSummary | null>(null);
   const [accessError, setAccessError] = useState("");
   const [activeTab, setActiveTab] = useState<AdminTab>("dashboard");
   const [configSubTab, setConfigSubTab] = useState<ConfigSubTab>("access");
@@ -81,8 +87,24 @@ function TenantAdminContent() {
   const [overdueModalOpen, setOverdueModalOpen] = useState(false);
   const [isOverdue, setIsOverdue] = useState(false);
 
+  const isBillingLocked = Boolean(billing?.locked && !isSuperAdmin);
+
   useEffect(() => {
-    if (!authorized || !tenant) return;
+    if (typeof window === "undefined") return;
+    const tabParam = new URLSearchParams(window.location.search).get("tab");
+    if (tabParam === "billing") {
+      setActiveTab("billing");
+    }
+  }, []);
+
+  useEffect(() => {
+    if (isBillingLocked && activeTab !== "billing") {
+      setActiveTab("billing");
+    }
+  }, [isBillingLocked, activeTab]);
+
+  useEffect(() => {
+    if (!authorized || !tenant || isBillingLocked) return;
     if (tenant.slug === SAAS_INFO.demoSlug) return;
     const due = tenant.nextDueDate;
     if (!due) return;
@@ -93,10 +115,10 @@ function TenantAdminContent() {
     } else {
       setIsOverdue(false);
     }
-  }, [authorized, tenant]);
+  }, [authorized, tenant, isBillingLocked]);
 
   useEffect(() => {
-    if (!authorized || !tenant) return;
+    if (!authorized || !tenant || isBillingLocked) return;
     // Só dispara o modal automático para usuários autenticados (ou visitante no demo na primeira visita)
     const userKey = (firebaseUser?.email ?? "demo").toLowerCase();
     try {
@@ -141,7 +163,7 @@ function TenantAdminContent() {
   }, []);
 
   useEffect(() => {
-    if (!authorized || !tenant) return;
+    if (!authorized || !tenant || isBillingLocked) return;
     if (
       firebaseUser?.email?.toLowerCase() === "antoniomarcos.mc36@gmail.com"
     ) {
@@ -155,6 +177,7 @@ function TenantAdminContent() {
       finance: "Financeiro",
       config: "Configurações",
       tickets: "Suporte & Tickets",
+      billing: "Assinatura / Pagamento",
     };
     getAuthHeaders()
       .then((headers) =>
@@ -168,7 +191,7 @@ function TenantAdminContent() {
         })
       )
       .catch(() => {});
-  }, [authorized, tenant, activeTab, getAuthHeaders]);
+  }, [authorized, tenant, activeTab, getAuthHeaders, isBillingLocked]);
 
   const verifyAccess = useCallback(async () => {
     if (!slug) return;
@@ -187,14 +210,17 @@ function TenantAdminContent() {
       if (!res.ok) {
         setAuthorized(false);
         setTenant(null);
+        setBilling(null);
         setAccessError(data.error || "Acesso não autorizado para esta barbearia.");
         return;
       }
       setAuthorized(true);
       setIsSuperAdmin(Boolean(data.user?.isSuperAdmin));
       setTenant(data.tenant as TenantRecord);
+      setBilling((data.billing as TenantBillingSummary) ?? null);
     } catch (err) {
       setAuthorized(false);
+      setBilling(null);
       setAccessError(
         err instanceof Error ? err.message : "Erro ao verificar permissão."
       );
@@ -434,19 +460,46 @@ function TenantAdminContent() {
           </div>
 
           <div className="flex items-center gap-1.5 shrink-0">
-            <button
-              type="button"
-              onClick={() => setActiveTab("tickets")}
-              className={`inline-flex items-center gap-1 rounded-xl border px-2.5 py-1.5 text-[11px] font-bold transition cursor-pointer ${
-                activeTab === "tickets"
-                  ? "border-orange-500 bg-orange-500 text-zinc-950"
-                  : "border-zinc-800 bg-zinc-900 text-zinc-300 hover:border-orange-500/50 hover:text-orange-300"
-              }`}
-              title="Suporte & Tickets"
-            >
-              <LifeBuoy className="w-3.5 h-3.5" />
-              <span className="hidden xs:inline sm:inline">Suporte</span>
-            </button>
+            {!isDemoTenant && (
+              <button
+                type="button"
+                onClick={() => setActiveTab("billing")}
+                className={`inline-flex items-center gap-1 rounded-xl border px-2.5 py-1.5 text-[11px] font-bold transition cursor-pointer ${
+                  isBillingLocked
+                    ? "border-red-500 bg-red-500 text-white animate-pulse"
+                    : activeTab === "billing"
+                      ? "border-orange-500 bg-orange-500 text-zinc-950"
+                      : billing?.isInTrial
+                        ? "border-sky-500/40 bg-sky-500/15 text-sky-300 hover:bg-sky-500 hover:text-zinc-950"
+                        : "border-zinc-800 bg-zinc-900 text-zinc-300 hover:border-orange-500/50 hover:text-orange-300"
+                }`}
+                title="Assinatura e Pagamento"
+              >
+                <CreditCard className="w-3.5 h-3.5" />
+                <span className="hidden xs:inline sm:inline">
+                  {isBillingLocked
+                    ? "Pagar"
+                    : billing?.isInTrial
+                      ? `Teste (${billing.trialDaysLeft}d)`
+                      : "Assinatura"}
+                </span>
+              </button>
+            )}
+            {!isBillingLocked && (
+              <button
+                type="button"
+                onClick={() => setActiveTab("tickets")}
+                className={`inline-flex items-center gap-1 rounded-xl border px-2.5 py-1.5 text-[11px] font-bold transition cursor-pointer ${
+                  activeTab === "tickets"
+                    ? "border-orange-500 bg-orange-500 text-zinc-950"
+                    : "border-zinc-800 bg-zinc-900 text-zinc-300 hover:border-orange-500/50 hover:text-orange-300"
+                }`}
+                title="Suporte & Tickets"
+              >
+                <LifeBuoy className="w-3.5 h-3.5" />
+                <span className="hidden xs:inline sm:inline">Suporte</span>
+              </button>
+            )}
             <ThemeToggle className="w-8 h-8" />
             {isSuperAdmin && (
               <Link
@@ -487,6 +540,44 @@ function TenantAdminContent() {
             <span>
               <strong>Modo Demonstração (Dados Simulados):</strong> explore todos os painéis, gráficos e relatórios livremente. Por segurança, alterações não são gravadas no banco.
             </span>
+          </div>
+        </div>
+      )}
+
+      {/* Faixa de bloqueio por assinatura vencida / fim do teste de 30 dias */}
+      {isBillingLocked && (
+        <div className="bg-red-500/15 border-b border-red-500/40">
+          <div className="max-w-4xl mx-auto px-4 py-2.5 flex items-center gap-2 text-xs text-red-200 font-semibold">
+            <Lock className="w-4 h-4 shrink-0 text-red-400" />
+            <span>
+              Sistema temporariamente bloqueado — efetue o pagamento abaixo via
+              Pix ou Cartão para liberar imediatamente todo o painel e o site da
+              sua barbearia.
+            </span>
+          </div>
+        </div>
+      )}
+
+      {/* Faixa informativa de licença de teste de 30 dias */}
+      {!isBillingLocked && !isDemoTenant && billing?.isInTrial && (
+        <div className="bg-sky-500/10 border-b border-sky-500/30">
+          <div className="max-w-4xl mx-auto px-4 py-2 flex flex-wrap items-center justify-between gap-2 text-xs">
+            <span className="text-sky-300 font-semibold">
+              Licença de Teste Gratuita: restam{" "}
+              <strong>
+                {billing.trialDaysLeft}{" "}
+                {billing.trialDaysLeft === 1 ? "dia" : "dias"}
+              </strong>{" "}
+              de uso livre (até{" "}
+              {billing.trialEndsAt.split("-").reverse().join("/")}).
+            </span>
+            <button
+              type="button"
+              onClick={() => setActiveTab("billing")}
+              className="text-[11px] font-bold text-sky-300 underline cursor-pointer"
+            >
+              Ativar Assinatura
+            </button>
           </div>
         </div>
       )}
@@ -587,7 +678,16 @@ function TenantAdminContent() {
 
       {/* Conteúdo */}
       <main className="max-w-4xl mx-auto px-4 pt-5">
-        {activeTab === "dashboard" && (
+        {(isBillingLocked || activeTab === "billing") && (
+          <AdminBillingTab
+            slug={tenant.slug}
+            barbershopName={tenant.name}
+            userEmail={firebaseUser?.email ?? ""}
+            getAuthHeaders={getAuthHeaders}
+            onBillingUpdated={verifyAccess}
+          />
+        )}
+        {!isBillingLocked && activeTab === "dashboard" && (
           <AdminDashboardTab
             slug={tenant.slug}
             barbershopName={tenant.name}
@@ -599,33 +699,33 @@ function TenantAdminContent() {
             onOpenFinance={() => setActiveTab("finance")}
           />
         )}
-        {activeTab === "agenda" && (
+        {!isBillingLocked && activeTab === "agenda" && (
           <AdminAgendaTab
             slug={tenant.slug}
             barbershopName={tenant.name}
             getAuthHeaders={getAuthHeaders}
           />
         )}
-        {activeTab === "customers" && (
+        {!isBillingLocked && activeTab === "customers" && (
           <AdminCustomersTab
             slug={tenant.slug}
             barbershopName={tenant.name}
             getAuthHeaders={getAuthHeaders}
           />
         )}
-        {activeTab === "inventory" && (
+        {!isBillingLocked && activeTab === "inventory" && (
           <AdminInventoryTab
             slug={tenant.slug}
             getAuthHeaders={getAuthHeaders}
           />
         )}
-        {activeTab === "finance" && (
+        {!isBillingLocked && activeTab === "finance" && (
           <AdminFinanceTab
             slug={tenant.slug}
             getAuthHeaders={getAuthHeaders}
           />
         )}
-        {activeTab === "config" && (
+        {!isBillingLocked && activeTab === "config" && (
           <AdminAccessTab
             slug={tenant.slug}
             barbershopName={tenant.name}
@@ -634,7 +734,7 @@ function TenantAdminContent() {
             currentUserEmail={firebaseUser?.email ?? ""}
           />
         )}
-        {activeTab === "tickets" && (
+        {!isBillingLocked && activeTab === "tickets" && (
           <AdminTicketsTab
             slug={tenant.slug}
             getAuthHeaders={getAuthHeaders}
@@ -650,32 +750,34 @@ function TenantAdminContent() {
         onAcknowledge={handleAcknowledgeWhatsNew}
       />
 
-      {/* Bottom Tab Bar PWA */}
-      <nav className="fixed bottom-0 inset-x-0 z-30 border-t border-zinc-800/90 bg-zinc-950/95 backdrop-blur-md">
-        <div className="max-w-4xl mx-auto grid grid-cols-6 gap-0.5 px-1 py-2">
-          {tabs.map((tab) => {
-            const Icon = tab.icon;
-            const active = activeTab === tab.id;
-            return (
-              <button
-                key={tab.id}
-                type="button"
-                onClick={() => setActiveTab(tab.id)}
-                className={`flex flex-col items-center justify-center gap-1 py-1.5 px-0.5 rounded-xl transition cursor-pointer min-w-0 ${
-                  active
-                    ? "bg-orange-500/15 text-orange-400"
-                    : "text-zinc-500 hover:text-zinc-300"
-                }`}
-              >
-                <Icon className="w-4 h-4 shrink-0" />
-                <span className="text-[9px] sm:text-[10px] font-bold leading-none truncate max-w-full">
-                  {tab.label}
-                </span>
-              </button>
-            );
-          })}
-        </div>
-      </nav>
+      {/* Bottom Tab Bar PWA — oculta quando bloqueado por pagamento */}
+      {!isBillingLocked && (
+        <nav className="fixed bottom-0 inset-x-0 z-30 border-t border-zinc-800/90 bg-zinc-950/95 backdrop-blur-md">
+          <div className="max-w-4xl mx-auto grid grid-cols-6 gap-0.5 px-1 py-2">
+            {tabs.map((tab) => {
+              const Icon = tab.icon;
+              const active = activeTab === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() => setActiveTab(tab.id)}
+                  className={`flex flex-col items-center justify-center gap-1 py-1.5 px-0.5 rounded-xl transition cursor-pointer min-w-0 ${
+                    active
+                      ? "bg-orange-500/15 text-orange-400"
+                      : "text-zinc-500 hover:text-zinc-300"
+                  }`}
+                >
+                  <Icon className="w-4 h-4 shrink-0" />
+                  <span className="text-[9px] sm:text-[10px] font-bold leading-none truncate max-w-full">
+                    {tab.label}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        </nav>
+      )}
     </div>
   );
 }
