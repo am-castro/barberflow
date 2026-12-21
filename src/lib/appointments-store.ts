@@ -29,6 +29,7 @@ export type AppointmentStatus =
   | "confirmed"
   | "rejected"
   | "cancelled";
+export type AppointmentOrigin = "scheduled" | "walkin";
 
 export interface AppointmentRecord {
   id: string;
@@ -47,6 +48,7 @@ export interface AppointmentRecord {
   endTime: string; // "HH:MM"
   notes: string;
   status: AppointmentStatus;
+  origin?: AppointmentOrigin;
   paid?: boolean;
   paidAt?: string;
   paymentMethodId?: string;
@@ -70,6 +72,11 @@ export interface CreateAppointmentInput {
   endTime?: string;
   durationMinutes?: number;
   notes?: string;
+  origin?: AppointmentOrigin;
+  paid?: boolean;
+  paymentMethodId?: string;
+  paymentMethodName?: string;
+  feePercent?: number;
 }
 
 export interface AdminUpdateAppointmentInput {
@@ -337,16 +344,31 @@ export async function adminCreateAppointment(
   slug: string,
   input: CreateAppointmentInput
 ): Promise<AppointmentRecord> {
-  const phone = normalizePhone(input.phone);
-  if (!isValidBrazilianPhone(phone)) {
-    throw new Error("Informe um número de telefone válido com DDD.");
+  const isWalkIn = input.origin === "walkin";
+  const rawPhone = normalizePhone(input.phone ?? "");
+  let phone = rawPhone;
+  if (!isWalkIn) {
+    if (!isValidBrazilianPhone(phone)) {
+      throw new Error("Informe um número de telefone válido com DDD.");
+    }
+  } else if (rawPhone && !isValidBrazilianPhone(rawPhone)) {
+    phone = "";
   }
 
-  const customerName = input.customerName.trim();
-  if (customerName.length < 2) throw new Error("Informe o nome do cliente.");
+  const trimmedName = (input.customerName ?? "").trim();
+  const customerName = isWalkIn
+    ? trimmedName || "Cliente Avulso"
+    : trimmedName;
+  if (!isWalkIn && customerName.length < 2) {
+    throw new Error("Informe o nome do cliente.");
+  }
   if (!/^\d{4}-\d{2}-\d{2}$/.test(input.date)) throw new Error("Data inválida.");
-  if (!/^\d{2}:\d{2}$/.test(input.startTime))
-    throw new Error("Horário inválido.");
+  const startTime = /^\d{2}:\d{2}$/.test(input.startTime)
+    ? input.startTime
+    : isWalkIn
+      ? "12:00"
+      : "";
+  if (!startTime) throw new Error("Horário inválido.");
 
   const [catalog, tenant] = await Promise.all([
     getCatalog(slug),
@@ -393,7 +415,7 @@ export async function adminCreateAppointment(
       name: tenant?.name ?? "Barbearia",
     };
 
-  const startMin = timeToMinutes(input.startTime);
+  const startMin = timeToMinutes(startTime);
   let durationMinutes = combinedDefaultDuration;
 
   if (
@@ -412,6 +434,16 @@ export async function adminCreateAppointment(
   }
 
   const endTime = minutesToTime(startMin + durationMinutes);
+  const nowIso = new Date().toISOString();
+  const paid = isWalkIn ? (input.paid ?? true) : Boolean(input.paid ?? false);
+  const feePercent =
+    paid && typeof input.feePercent === "number" && Number.isFinite(input.feePercent)
+      ? Math.max(0, Math.min(100, input.feePercent))
+      : 0;
+  const feeCents = paid
+    ? Math.round((combinedPriceCents * feePercent) / 100)
+    : 0;
+  const netCents = paid ? Math.max(0, combinedPriceCents - feeCents) : 0;
 
   const record: AppointmentRecord = {
     id: crypto.randomUUID(),
@@ -430,12 +462,27 @@ export async function adminCreateAppointment(
     barberId: barber.id,
     barberName: barber.name,
     date: input.date,
-    startTime: input.startTime,
+    startTime,
     endTime,
     notes: (input.notes ?? "").trim().slice(0, 240),
     status: "confirmed",
-    paid: false,
-    createdAt: new Date().toISOString(),
+    origin: isWalkIn ? "walkin" : "scheduled",
+    paid,
+    ...(paid
+      ? {
+          paidAt: nowIso,
+          ...(input.paymentMethodId
+            ? { paymentMethodId: input.paymentMethodId }
+            : {}),
+          ...(input.paymentMethodName
+            ? { paymentMethodName: input.paymentMethodName }
+            : {}),
+          feePercent,
+          feeCents,
+          netCents,
+        }
+      : {}),
+    createdAt: nowIso,
   };
 
   const db = getFirestoreDb();

@@ -48,6 +48,11 @@ export async function POST(
       endTime?: string;
       durationMinutes?: number;
       notes?: string;
+      origin?: "scheduled" | "walkin";
+      paid?: boolean;
+      paymentMethodId?: string;
+      paymentMethodName?: string;
+      feePercent?: number;
     };
 
     const appointment = await adminCreateAppointment(slug, {
@@ -61,6 +66,11 @@ export async function POST(
       endTime: body.endTime,
       durationMinutes: body.durationMinutes,
       notes: body.notes ?? "",
+      origin: body.origin === "walkin" ? "walkin" : "scheduled",
+      paid: body.paid !== undefined ? Boolean(body.paid) : undefined,
+      paymentMethodId: body.paymentMethodId,
+      paymentMethodName: body.paymentMethodName,
+      feePercent: body.feePercent,
     });
     return NextResponse.json({ appointment }, { status: 201 });
   } catch (err) {
