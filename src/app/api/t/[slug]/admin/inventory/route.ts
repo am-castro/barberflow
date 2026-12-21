@@ -8,6 +8,7 @@ import {
   deleteProductSale,
   getInventorySnapshot,
   recordProductSale,
+  toggleProductActive,
   upsertProduct,
 } from "@/lib/inventory-store";
 
@@ -50,8 +51,18 @@ export async function POST(
         saleCents: Number(body.saleCents ?? 0),
         stockQty: Number(body.stockQty ?? 0),
         minStock: body.minStock !== undefined ? Number(body.minStock) : 3,
+        active: body.active !== undefined ? Boolean(body.active) : undefined,
       });
       return NextResponse.json({ product }, { status: 201 });
+    }
+
+    if (action === "toggle_active") {
+      const product = await toggleProductActive(
+        slug,
+        String(body.productId ?? ""),
+        Boolean(body.active)
+      );
+      return NextResponse.json({ product });
     }
 
     if (action === "adjust_stock") {

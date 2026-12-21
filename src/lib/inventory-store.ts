@@ -25,6 +25,14 @@ export interface ProductRecord {
   updatedAt: string;
 }
 
+export interface PublicProductItem {
+  id: string;
+  name: string;
+  category: string;
+  saleCents: number;
+  stockQty: number;
+}
+
 export interface ProductSaleRecord {
   id: string;
   productId: string;
@@ -107,6 +115,32 @@ export async function listProducts(slug: string): Promise<ProductRecord[]> {
     items = await readLocal<ProductRecord>(slug, "products");
   }
   return items.sort((a, b) => a.name.localeCompare(b.name, "pt-BR"));
+}
+
+export async function listPublicActiveProducts(
+  slug: string
+): Promise<PublicProductItem[]> {
+  const all = await listProducts(slug);
+  return all
+    .filter((p) => p.active !== false && p.stockQty > 0)
+    .map((p) => ({
+      id: p.id,
+      name: p.name,
+      category: p.category,
+      saleCents: p.saleCents,
+      stockQty: p.stockQty,
+    }));
+}
+
+export async function toggleProductActive(
+  slug: string,
+  productId: string,
+  active: boolean
+): Promise<ProductRecord> {
+  const products = await listProducts(slug);
+  const existing = products.find((p) => p.id === productId);
+  if (!existing) throw new Error("Produto não encontrado.");
+  return upsertProduct(slug, { ...existing, active });
 }
 
 export async function listProductSales(

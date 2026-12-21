@@ -24,6 +24,7 @@ import {
   LiveStatusPill,
   OpeningHoursGrid,
 } from "@/components/LandingHoursStatus";
+import { LandingProductsSection } from "@/components/LandingProductsSection";
 import { LandingServicesSection } from "@/components/LandingServicesSection";
 import { SiteFooter } from "@/components/SiteFooter";
 import { ThemeToggle } from "@/components/ThemeToggle";
@@ -167,6 +168,9 @@ function TenantLandingContent() {
             <a href="#servicos" className="hover:text-white transition">
               Serviços
             </a>
+            <a href="#produtos" className="hover:text-white transition">
+              Produtos
+            </a>
             <a href="#galeria" className="hover:text-white transition">
               Galeria
             </a>
@@ -200,6 +204,42 @@ function TenantLandingContent() {
             </Link>
           </div>
         </div>
+
+        {/* Barra de atalhos rápidos no Mobile */}
+        <nav className="md:hidden border-t border-zinc-800/70 bg-zinc-950/90 px-4 py-2 overflow-x-auto">
+          <div className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-wider text-zinc-400 whitespace-nowrap">
+            <a
+              href="#servicos"
+              className="px-2.5 py-1 rounded-lg bg-zinc-900 border border-zinc-800 hover:text-white transition"
+            >
+              Serviços
+            </a>
+            <a
+              href="#produtos"
+              className={`px-2.5 py-1 rounded-lg bg-zinc-900 border ${accentBorderClass} ${accentTextClass} transition`}
+            >
+              Produtos
+            </a>
+            <a
+              href="#galeria"
+              className="px-2.5 py-1 rounded-lg bg-zinc-900 border border-zinc-800 hover:text-white transition"
+            >
+              Galeria
+            </a>
+            <a
+              href="#horarios"
+              className="px-2.5 py-1 rounded-lg bg-zinc-900 border border-zinc-800 hover:text-white transition"
+            >
+              Horários
+            </a>
+            <Link
+              href={`/${tenant.slug}/agendar?tab=meus-agendamentos`}
+              className="px-2.5 py-1 rounded-lg bg-zinc-900 border border-zinc-800 hover:text-white transition"
+            >
+              Meus Horários
+            </Link>
+          </div>
+        </nav>
       </header>
 
       <main className="flex-1">
@@ -461,6 +501,11 @@ function TenantLandingContent() {
         {/* Seções */}
         <div className="max-w-6xl mx-auto px-4 sm:px-6 py-14 space-y-16">
           <LandingServicesSection slug={tenant.slug} />
+
+          <LandingProductsSection
+            slug={tenant.slug}
+            barbershopName={tenant.name}
+          />
 
           <GallerySection slug={tenant.slug} barbershopName={tenant.name} />
 

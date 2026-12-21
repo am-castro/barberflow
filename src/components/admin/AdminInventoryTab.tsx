@@ -4,6 +4,8 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   AlertTriangle,
   ArrowDownCircle,
+  Eye,
+  EyeOff,
   Loader2,
   Package,
   Pencil,
@@ -290,6 +292,29 @@ export function AdminInventoryTab({
     }
   }
 
+  async function handleToggleActive(product: ProductRecord) {
+    setErrorMsg("");
+    try {
+      const headers = await getAuthHeaders();
+      const res = await fetch(`${apiBase}/admin/inventory`, {
+        method: "POST",
+        headers: { ...headers, "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "toggle_active",
+          productId: product.id,
+          active: product.active === false,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Erro ao alterar visibilidade.");
+      await loadAll();
+    } catch (err) {
+      setErrorMsg(
+        err instanceof Error ? err.message : "Erro ao alterar visibilidade."
+      );
+    }
+  }
+
   async function handleSaveExpense(e: React.FormEvent) {
     e.preventDefault();
     if (!expenseModal) return;
@@ -546,6 +571,33 @@ export function AdminInventoryTab({
                       >
                         <ShoppingBag className="w-3.5 h-3.5" />
                         Vender
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => handleToggleActive(p)}
+                        className={`inline-flex items-center gap-1 rounded-xl border px-2.5 py-2 text-xs font-bold transition cursor-pointer ${
+                          p.active !== false
+                            ? "border-emerald-500/40 bg-emerald-500/10 text-emerald-300 hover:bg-emerald-500/20"
+                            : "border-zinc-700 bg-zinc-900 text-zinc-400 hover:text-white"
+                        }`}
+                        title={
+                          p.active !== false
+                            ? "Visível no site (clique para ocultar)"
+                            : "Oculto no site (clique para ativar)"
+                        }
+                      >
+                        {p.active !== false ? (
+                          <>
+                            <Eye className="w-3.5 h-3.5" />
+                            Ativo
+                          </>
+                        ) : (
+                          <>
+                            <EyeOff className="w-3.5 h-3.5" />
+                            Oculto
+                          </>
+                        )}
                       </button>
 
                       <button
