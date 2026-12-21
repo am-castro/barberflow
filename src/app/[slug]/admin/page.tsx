@@ -28,16 +28,16 @@ import {
   ShieldAlert,
   ShieldCheck,
   Users,
+  Wallet,
   X,
 } from "lucide-react";
 import { getFortalezaNow } from "@/lib/schedule";
 import { SAAS_INFO } from "@/config/barbershop";
-import { AdminAccessTab } from "@/components/admin/AdminAccessTab";
+import { AdminAccessTab, type ConfigSubTab } from "@/components/admin/AdminAccessTab";
 import { AdminAgendaTab } from "@/components/admin/AdminAgendaTab";
-import { AdminCatalogTab } from "@/components/admin/AdminCatalogTab";
 import { AdminCustomersTab } from "@/components/admin/AdminCustomersTab";
 import { AdminDashboardTab } from "@/components/admin/AdminDashboardTab";
-import { AdminGalleryTab } from "@/components/admin/AdminGalleryTab";
+import { AdminFinanceTab } from "@/components/admin/AdminFinanceTab";
 import { AdminInventoryTab } from "@/components/admin/AdminInventoryTab";
 import { AdminTicketsTab } from "@/components/admin/AdminTicketsTab";
 import { ChangelogModal } from "@/components/admin/ChangelogModal";
@@ -55,8 +55,7 @@ type AdminTab =
   | "agenda"
   | "customers"
   | "inventory"
-  | "catalog"
-  | "gallery"
+  | "finance"
   | "config"
   | "tickets";
 
@@ -76,9 +75,7 @@ function TenantAdminContent() {
   const [tenant, setTenant] = useState<TenantRecord | null>(null);
   const [accessError, setAccessError] = useState("");
   const [activeTab, setActiveTab] = useState<AdminTab>("dashboard");
-  const [configSubTab, setConfigSubTab] = useState<
-    "access" | "hours" | "backup"
-  >("access");
+  const [configSubTab, setConfigSubTab] = useState<ConfigSubTab>("access");
   const [unseenChangelog, setUnseenChangelog] = useState<ChangelogEntry[]>([]);
   const [showWhatsNew, setShowWhatsNew] = useState(false);
   const [overdueModalOpen, setOverdueModalOpen] = useState(false);
@@ -365,6 +362,31 @@ function TenantAdminContent() {
     );
   }
 
+  useEffect(() => {
+    if (!authorized || !tenant) return;
+    const labels: Record<AdminTab, string> = {
+      dashboard: "Painel (Início)",
+      agenda: "Agenda",
+      customers: "Clientes",
+      inventory: "Estoque",
+      finance: "Financeiro",
+      config: "Configurações",
+      tickets: "Suporte & Tickets",
+    };
+    getAuthHeaders()
+      .then((headers) =>
+        fetch(`/api/t/${encodeURIComponent(tenant.slug)}/admin/analytics`, {
+          method: "POST",
+          headers: { ...headers, "Content-Type": "application/json" },
+          body: JSON.stringify({
+            screenKey: activeTab,
+            label: labels[activeTab],
+          }),
+        })
+      )
+      .catch(() => {});
+  }, [authorized, tenant, activeTab, getAuthHeaders]);
+
   const tabs: Array<{
     id: AdminTab;
     label: string;
@@ -373,9 +395,8 @@ function TenantAdminContent() {
     { id: "dashboard", label: "Painel", icon: BarChart3 },
     { id: "agenda", label: "Agenda", icon: CalendarDays },
     { id: "customers", label: "Clientes", icon: Users },
-    { id: "inventory", label: "Produtos", icon: Package },
-    { id: "catalog", label: "Catálogo", icon: Scissors },
-    { id: "gallery", label: "Fotos", icon: Images },
+    { id: "inventory", label: "Estoque", icon: Package },
+    { id: "finance", label: "Financeiro", icon: Wallet },
     { id: "config", label: "Config", icon: Settings },
   ];
 
@@ -570,6 +591,7 @@ function TenantAdminContent() {
               setConfigSubTab("backup");
               setActiveTab("config");
             }}
+            onOpenFinance={() => setActiveTab("finance")}
           />
         )}
         {activeTab === "agenda" && (
@@ -592,14 +614,8 @@ function TenantAdminContent() {
             getAuthHeaders={getAuthHeaders}
           />
         )}
-        {activeTab === "catalog" && (
-          <AdminCatalogTab
-            slug={tenant.slug}
-            getAuthHeaders={getAuthHeaders}
-          />
-        )}
-        {activeTab === "gallery" && (
-          <AdminGalleryTab
+        {activeTab === "finance" && (
+          <AdminFinanceTab
             slug={tenant.slug}
             getAuthHeaders={getAuthHeaders}
           />
@@ -630,7 +646,7 @@ function TenantAdminContent() {
 
       {/* Bottom Tab Bar PWA */}
       <nav className="fixed bottom-0 inset-x-0 z-30 border-t border-zinc-800/90 bg-zinc-950/95 backdrop-blur-md">
-        <div className="max-w-4xl mx-auto grid grid-cols-7 gap-0.5 px-1 py-2">
+        <div className="max-w-4xl mx-auto grid grid-cols-6 gap-0.5 px-1 py-2">
           {tabs.map((tab) => {
             const Icon = tab.icon;
             const active = activeTab === tab.id;

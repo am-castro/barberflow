@@ -369,10 +369,10 @@ export function AdminInventoryTab({
       <div className="flex items-center justify-between gap-2">
         <div>
           <h2 className="font-display text-xl uppercase tracking-wide text-white">
-            Produtos, Estoque &amp; Gastos
+            Estoque &amp; Vendas
           </h2>
           <p className="text-[11px] text-zinc-400">
-            Controle pomadas, lucros de venda e mantimentos do mês
+            Controle produtos da vitrine, estoque e vendas
           </p>
         </div>
         <button
@@ -386,12 +386,11 @@ export function AdminInventoryTab({
       </div>
 
       {/* Sub-abas */}
-      <div className="grid grid-cols-3 gap-1.5 p-1 rounded-2xl border border-zinc-800 bg-zinc-950">
+      <div className="grid grid-cols-2 gap-1.5 p-1 rounded-2xl border border-zinc-800 bg-zinc-950">
         {(
           [
             ["products", `Estoque (${products.length})`, Package],
             ["sales", `Vendas (${sales.length})`, ShoppingBag],
-            ["expenses", `Gastos (${expenses.length})`, Receipt],
           ] as const
         ).map(([key, label, Icon]) => (
           <button

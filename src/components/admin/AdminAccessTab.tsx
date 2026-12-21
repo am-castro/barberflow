@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { GoogleAuthProvider, signInWithPopup } from "firebase/auth";
 import {
+  Activity,
   AlertCircle,
   Check,
   CheckCircle2,
@@ -14,11 +15,13 @@ import {
   ExternalLink,
   Globe,
   HardDrive,
+  Images,
   Loader2,
   MailPlus,
   MessageCircle,
   Plus,
   RefreshCw,
+  Scissors,
   ShieldCheck,
   Sparkles,
   Trash2,
@@ -45,16 +48,25 @@ import {
   type BookingMode,
   type PaymentMethodConfig,
 } from "@/config/barbershop";
+import { AdminCatalogTab } from "@/components/admin/AdminCatalogTab";
+import { AdminGalleryTab } from "@/components/admin/AdminGalleryTab";
 import { AdminHoursTab } from "@/components/admin/AdminHoursTab";
+import { AdminUsageTab } from "@/components/admin/AdminUsageTab";
+
+export type ConfigSubTab =
+  | "access"
+  | "hours"
+  | "catalog"
+  | "gallery"
+  | "usage"
+  | "backup";
 
 interface AdminAccessTabProps {
   slug: string;
   barbershopName: string;
   getAuthHeaders: () => Promise<Record<string, string>>;
-  initialSubTab?: "access" | "hours" | "backup";
+  initialSubTab?: ConfigSubTab;
 }
-
-type ConfigSubTab = "access" | "hours" | "backup";
 
 export function AdminAccessTab({
   slug,
@@ -69,6 +81,29 @@ export function AdminAccessTab({
   useEffect(() => {
     setSubTab(initialSubTab);
   }, [initialSubTab]);
+
+  useEffect(() => {
+    const labels: Record<ConfigSubTab, string> = {
+      access: "Config • Ajustes",
+      hours: "Config • Horários",
+      catalog: "Config • Serviços & Barbeiros",
+      gallery: "Config • Fotos da Landing",
+      usage: "Config • Telas Mais Usadas",
+      backup: "Config • Backups",
+    };
+    getAuthHeaders()
+      .then((headers) =>
+        fetch(`${apiBase}/admin/analytics`, {
+          method: "POST",
+          headers: { ...headers, "Content-Type": "application/json" },
+          body: JSON.stringify({
+            screenKey: `config:${subTab}`,
+            label: labels[subTab],
+          }),
+        })
+      )
+      .catch(() => {});
+  }, [subTab, apiBase, getAuthHeaders]);
 
   const [inactiveAlertMonths, setInactiveAlertMonths] = useState<number>(2);
   const [savingInactiveMonths, setSavingInactiveMonths] = useState(false);
@@ -700,6 +735,9 @@ export function AdminAccessTab({
           [
             ["access", "Ajustes", ShieldCheck],
             ["hours", "Horários", Clock],
+            ["catalog", "Catálogo", Scissors],
+            ["gallery", "Fotos", Images],
+            ["usage", "Uso", Activity],
             ["backup", "Backups", HardDrive],
           ] as const
         ).map(([key, label, Icon]) => (
@@ -721,6 +759,12 @@ export function AdminAccessTab({
 
       {subTab === "hours" ? (
         <AdminHoursTab slug={slug} getAuthHeaders={getAuthHeaders} />
+      ) : subTab === "catalog" ? (
+        <AdminCatalogTab slug={slug} getAuthHeaders={getAuthHeaders} />
+      ) : subTab === "gallery" ? (
+        <AdminGalleryTab slug={slug} getAuthHeaders={getAuthHeaders} />
+      ) : subTab === "usage" ? (
+        <AdminUsageTab slug={slug} getAuthHeaders={getAuthHeaders} />
       ) : loading ? (
         <div className="py-12 flex justify-center">
           <Loader2 className="w-5 h-5 animate-spin text-orange-500" />
