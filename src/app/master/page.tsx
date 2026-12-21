@@ -637,7 +637,7 @@ export default function MasterAdminPage() {
             >
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
-                src="/logo-navalho.jpg"
+                src="/logo-navalhete.jpg"
                 alt={SAAS_INFO.name}
                 className="w-full h-full object-cover"
               />

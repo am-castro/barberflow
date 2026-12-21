@@ -16,7 +16,7 @@ const oswald = Oswald({
   display: "swap",
 });
 
-const SITE_URL = "https://navalho.vercel.app";
+const SITE_URL = "https://navalhete.vercel.app";
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
@@ -36,7 +36,7 @@ export const metadata: Metadata = {
     "programa para barbearia",
     "fidelidade barbearia",
     "relatório barbeiros",
-    "navalho",
+    "navalhete",
   ],
   authors: [{ name: DEVELOPER_INFO.name, url: DEVELOPER_INFO.linkedinUrl }],
   creator: DEVELOPER_INFO.name,
@@ -54,10 +54,10 @@ export const metadata: Metadata = {
       "Transforme seu celular em uma recepção 24h: agendamento rápido, lucro líquido real descontando taxas, relatórios por barbeiro e clientes voltando todo mês.",
     images: [
       {
-        url: "/logo-navalho.jpg",
+        url: "/logo-navalhete.jpg",
         width: 1024,
         height: 1024,
-        alt: "Navalho — Sistema para Barbearias",
+        alt: "Navalhete — Sistema para Barbearias",
       },
     ],
   },
@@ -66,7 +66,7 @@ export const metadata: Metadata = {
     title: `${SAAS_INFO.name} | Sistema Completo para Barbearias`,
     description:
       "Agenda lotada, lucro líquido real descontando taxas e clientes fiéis voltando sempre.",
-    images: ["/logo-navalho.jpg"],
+    images: ["/logo-navalhete.jpg"],
   },
   manifest: "/manifest.webmanifest",
   appleWebApp: {
@@ -99,7 +99,7 @@ const JSON_LD = {
   applicationCategory: "BusinessApplication",
   operatingSystem: "Web, iOS, Android",
   url: SITE_URL,
-  image: `${SITE_URL}/logo-navalho.jpg`,
+  image: `${SITE_URL}/logo-navalhete.jpg`,
   description:
     "Sistema completo de agendamento online, controle financeiro com taxas, relatórios por barbeiro e fidelização de clientes para barbearias.",
   offers: {

@@ -32,7 +32,7 @@ const PAIN_POINTS = [
   },
   {
     before: "Cliente bom corta 2 vezes, some e você nem percebe.",
-    after: "O Navalho avisa quem sumiu há meses e já monta a mensagem para trazer ele de volta.",
+    after: "O Navalhete avisa quem sumiu há meses e já monta a mensagem para trazer ele de volta.",
   },
   {
     before: "Caderno rasurado, horário duplicado e cliente esperando fora de hora.",
@@ -107,7 +107,7 @@ export default function SaaSLandingPage() {
             <div className="w-10 h-10 rounded-xl overflow-hidden border border-orange-500/40 bg-black flex items-center justify-center shadow-lg shadow-orange-950/40">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
-                src="/logo-navalho.jpg"
+                src="/logo-navalhete.jpg"
                 alt={SAAS_INFO.name}
                 className="w-full h-full object-cover"
               />
@@ -124,7 +124,7 @@ export default function SaaSLandingPage() {
 
           <nav className="hidden md:flex items-center gap-6 text-xs font-semibold uppercase tracking-wider text-zinc-400">
             <a href="#beneficios" className="hover:text-white transition">
-              Por que o Navalho
+              Por que o Navalhete
             </a>
             <a href="#planos" className="hover:text-white transition">
               Planos
@@ -172,7 +172,7 @@ export default function SaaSLandingPage() {
             <div className="animate-hero-logo-fade relative w-[360px] h-[360px] sm:w-[460px] sm:h-[460px] lg:w-[520px] lg:h-[520px]">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
-                src="/logo-navalho.jpg"
+                src="/logo-navalhete.jpg"
                 alt=""
                 className="hero-backdrop-logo w-full h-full object-contain rounded-full opacity-25 sm:opacity-30 mix-blend-lighten select-none animate-gentle-float"
                 style={{
@@ -551,7 +551,7 @@ export default function SaaSLandingPage() {
             <div className="space-y-2 text-center md:text-left">
               <span className="inline-flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-widest text-orange-400">
                 <Handshake className="w-4 h-4" />
-                Programa de Parceiros Navalho
+                Programa de Parceiros Navalhete
               </span>
               <h2 className="font-display text-2xl sm:text-3xl uppercase tracking-wide text-white">
                 Indique barbearias e ganhe 100% do 1º mês pago

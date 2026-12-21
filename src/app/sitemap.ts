@@ -1,7 +1,7 @@
 import type { MetadataRoute } from "next";
 
 export default function sitemap(): MetadataRoute.Sitemap {
-  const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://navalho.vercel.app";
+  const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://navalhete.vercel.app";
   return [
     {
       url: baseUrl,

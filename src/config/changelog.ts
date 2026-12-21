@@ -22,7 +22,7 @@ export const CHANGELOG: ChangelogEntry[] = [
     items: [
       {
         type: "feature",
-        text: "Nova área de Suporte & Tickets no topo do painel administrativo: abra chamados com texto e prints/imagens e acompanhe as respostas em formato de chat direto com a equipe Navalho.",
+        text: "Nova área de Suporte & Tickets no topo do painel administrativo: abra chamados com texto e prints/imagens e acompanhe as respostas em formato de chat direto com a equipe Navalhete.",
       },
       {
         type: "feature",
@@ -125,7 +125,7 @@ export const CHANGELOG: ChangelogEntry[] = [
   {
     version: "1.4.0",
     date: "19/12/2026",
-    title: "Lançamento Navalho — Gestão Completa para Barbearias",
+    title: "Lançamento Navalhete — Gestão Completa para Barbearias",
     items: [
       {
         type: "feature",

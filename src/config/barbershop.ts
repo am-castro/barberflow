@@ -54,7 +54,7 @@ export const BOOKING_MODE_OPTIONS: ReadonlyArray<{
 ];
 
 export const SAAS_INFO = {
-  name: "Navalho",
+  name: "Navalhete",
   tagline: "Agenda lotada, caixa no bolso e clientes voltando sempre — tudo no seu celular.",
   demoSlug: "barbearia-prime",
   timezone: "America/Fortaleza",

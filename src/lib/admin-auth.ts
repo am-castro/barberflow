@@ -124,7 +124,7 @@ export async function verifyTenantAdminRequest(
       );
     }
     return {
-      email: "demo@navalho.app",
+      email: "demo@navalhete.app",
       displayName: "Visitante Demo",
       isSuperAdmin: false,
     };

@@ -126,7 +126,7 @@ export default function PartnersPage() {
             <div className="w-9 h-9 rounded-xl overflow-hidden border border-orange-500/40 bg-black shrink-0">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
-                src="/logo-navalho.jpg"
+                src="/logo-navalhete.jpg"
                 alt={SAAS_INFO.name}
                 className="w-full h-full object-cover"
               />

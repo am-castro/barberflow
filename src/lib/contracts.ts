@@ -27,13 +27,13 @@ export function buildClientContractClauses(data: ClientContractData) {
   const price = data.monthlyPriceLabel.trim() || "R$ 49,90/mês";
 
   return {
-    title: "TERMO DE ADESÃO E CONCORDÂNCIA — LICENÇA DE USO NAVALHO",
+    title: "TERMO DE ADESÃO E CONCORDÂNCIA — LICENÇA DE USO NAVALHETE",
     subtitle: `Contratante: ${shop} • Responsável: ${resp} (${docId}) • Contato: ${phone}`,
     dateLabel: data.dateLabel,
     clauses: [
       {
         heading: "1. OBJETO DO CONTRATO",
-        body: `O presente termo formaliza a contratação da plataforma SaaS NAVALHO pela barbearia ${shop}, representada por ${resp} (${docId}), contemplando página pública de agendamento, painel administrativo, controle financeiro, estoque/produtos, base de clientes e backup em nuvem, conforme o plano escolhido (${plan} — ${price}).`,
+        body: `O presente termo formaliza a contratação da plataforma SaaS NAVALHETE pela barbearia ${shop}, representada por ${resp} (${docId}), contemplando página pública de agendamento, painel administrativo, controle financeiro, estoque/produtos, base de clientes e backup em nuvem, conforme o plano escolhido (${plan} — ${price}).`,
       },
       {
         heading: "2. GARANTIA INCONDICIONAL DE REEMBOLSO (1º MÊS / 30 DIAS)",
@@ -68,13 +68,13 @@ export function buildPartnerContractClauses(data: PartnerContractData) {
   const code = data.referralCode.trim() || "[CÓDIGO]";
 
   return {
-    title: "TERMO DE PARCERIA COMERCIAL E COMISSIONAMENTO — NAVALHO",
+    title: "TERMO DE PARCERIA COMERCIAL E COMISSIONAMENTO — NAVALHETE",
     subtitle: `Parceiro(a): ${name} (${docId}) • WhatsApp: ${phone} • Pix: ${pix} • Código: ${code}`,
     dateLabel: data.dateLabel,
     clauses: [
       {
         heading: "1. OBJETO DA PARCERIA",
-        body: `O presente instrumento regula a participação de ${name} (${docId}, e-mail ${email}) no Programa de Parceiros da plataforma NAVALHO, atuando de forma independente na indicação de barbearias interessadas na contratação do sistema.`,
+        body: `O presente instrumento regula a participação de ${name} (${docId}, e-mail ${email}) no Programa de Parceiros da plataforma NAVALHETE, atuando de forma independente na indicação de barbearias interessadas na contratação do sistema.`,
       },
       {
         heading: "2. REMUNERAÇÃO (100% DO 1º MÊS FECHADO)",
@@ -82,11 +82,11 @@ export function buildPartnerContractClauses(data: PartnerContractData) {
       },
       {
         heading: "3. CLÁUSULA EXPRESSA DE REEMBOLSO E ESTORNO NO 1º MÊS",
-        body: "O NAVALHO oferece garantia de satisfação de 30 (trinta) dias aos novos clientes. Fica expressamente acordado que, caso o cliente indicado solicite reembolso/cancelamento dentro do primeiro mês (prazo de garantia de 30 dias), a comissão referente àquela indicação será integralmente estornada. Caso a comissão já tenha sido repassada ao PARCEIRO, este compromete-se a devolver o valor integral via Pix em até 5 (cinco) dias úteis ou autorizar o desconto/compensação automática na próxima indicação fechada.",
+        body: "O NAVALHETE oferece garantia de satisfação de 30 (trinta) dias aos novos clientes. Fica expressamente acordado que, caso o cliente indicado solicite reembolso/cancelamento dentro do primeiro mês (prazo de garantia de 30 dias), a comissão referente àquela indicação será integralmente estornada. Caso a comissão já tenha sido repassada ao PARCEIRO, este compromete-se a devolver o valor integral via Pix em até 5 (cinco) dias úteis ou autorizar o desconto/compensação automática na próxima indicação fechada.",
       },
       {
         heading: "4. INEXISTÊNCIA DE VÍNCULO EMPREGATÍCIO",
-        body: "A presente parceria é estritamente comercial e autônoma, não gerando vínculo empregatício, societário, subordinação ou exclusividade entre o PARCEIRO e o NAVALHO.",
+        body: "A presente parceria é estritamente comercial e autônoma, não gerando vínculo empregatício, societário, subordinação ou exclusividade entre o PARCEIRO e o NAVALHETE.",
       },
       {
         heading: "5. BOAS PRÁTICAS DE DIVULGAÇÃO",

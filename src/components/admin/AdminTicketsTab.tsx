@@ -270,7 +270,7 @@ export function AdminTicketsTab({
             Suporte &amp; Tickets
           </h2>
           <p className="text-xs text-zinc-400">
-            Envie dúvidas, solicitações ou prints da tela direto para a equipe Navalho.
+            Envie dúvidas, solicitações ou prints da tela direto para a equipe Navalhete.
           </p>
         </div>
 
@@ -369,7 +369,7 @@ export function AdminTicketsTab({
                           isMe ? "text-orange-400" : "text-emerald-400"
                         }`}
                       >
-                        {isMe ? "Você" : "Suporte Navalho"}
+                        {isMe ? "Você" : "Suporte Navalhete"}
                       </span>
                       <span className="text-zinc-500">
                         {formatDateTime(msg.createdAt)}

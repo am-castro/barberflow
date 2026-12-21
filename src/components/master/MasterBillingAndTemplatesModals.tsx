@@ -330,7 +330,7 @@ export function MasterTemplateReleaseModal({
             rows={6}
             value={rawText}
             onChange={(e) => handleParse(e.target.value)}
-            placeholder={`*PEDIDO DE TEMPLATE — NAVALHO* 🎨\nBarbearia: ...\nSlug: barbearia-prime\nTemplate ID: royal-gold\nValor: R$ 79,90`}
+            placeholder={`*PEDIDO DE TEMPLATE — NAVALHETE* 🎨\nBarbearia: ...\nSlug: barbearia-prime\nTemplate ID: royal-gold\nValor: R$ 79,90`}
             className="w-full rounded-xl border border-zinc-800 bg-zinc-900 p-3 text-xs text-white font-mono placeholder:text-zinc-500 focus:border-orange-500 focus:outline-none"
           />
         </div>

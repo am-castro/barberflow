@@ -37,7 +37,7 @@ export async function POST(request: NextRequest) {
       const ticket = await addTicketMessage({
         ticketId: String(body.ticketId ?? ""),
         senderRole: "master",
-        senderName: "Suporte Navalho",
+        senderName: "Suporte Navalhete",
         senderEmail: user.email,
         text: String(body.text ?? ""),
         imageBase64:

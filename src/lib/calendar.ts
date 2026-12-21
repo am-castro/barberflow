@@ -75,7 +75,7 @@ export function buildIcsContent(appt: CalendarAppointmentData): string {
   const lines = [
     "BEGIN:VCALENDAR",
     "VERSION:2.0",
-    "PRODID:-//Navalho//Agendamento//PT-BR",
+    "PRODID:-//Navalhete//Agendamento//PT-BR",
     "CALSCALE:GREGORIAN",
     "METHOD:PUBLISH",
     "BEGIN:VTIMEZONE",
@@ -88,7 +88,7 @@ export function buildIcsContent(appt: CalendarAppointmentData): string {
     "END:STANDARD",
     "END:VTIMEZONE",
     "BEGIN:VEVENT",
-    `UID:${appt.id}@navalho.app`,
+    `UID:${appt.id}@navalhete.app`,
     `DTSTAMP:${nowUtc}`,
     `DTSTART;TZID=America/Fortaleza:${start}`,
     `DTEND;TZID=America/Fortaleza:${end}`,

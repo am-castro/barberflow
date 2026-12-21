@@ -36,7 +36,7 @@ export function getDnsInstructionsForDomain(domain: string): DnsInstruction[] {
 function getVercelCreds() {
   const token = (process.env.VERCEL_API_TOKEN ?? "").trim();
   const projectId = (
-    process.env.VERCEL_PROJECT_ID ?? "navalho"
+    process.env.VERCEL_PROJECT_ID ?? "navalhete"
   ).trim();
   const teamId = (process.env.VERCEL_TEAM_ID ?? "").trim();
   return { token, projectId, teamId };

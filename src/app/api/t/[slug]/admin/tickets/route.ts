@@ -47,7 +47,7 @@ export async function POST(
       const ticket = await createTicket({
         slug,
         barbershopName,
-        openedByEmail: auth.email || "demo@navalho.app",
+        openedByEmail: auth.email || "demo@navalhete.app",
         subject: String(body.subject ?? ""),
         text: String(body.text ?? ""),
         imageBase64:
@@ -61,7 +61,7 @@ export async function POST(
         ticketId: String(body.ticketId ?? ""),
         senderRole: "tenant",
         senderName: barbershopName,
-        senderEmail: auth.email || "demo@navalho.app",
+        senderEmail: auth.email || "demo@navalhete.app",
         text: String(body.text ?? ""),
         imageBase64:
           typeof body.imageBase64 === "string" ? body.imageBase64 : undefined,

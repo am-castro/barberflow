@@ -28,7 +28,7 @@ export const LANDING_TEMPLATES: LandingTemplateItem[] = [
     badge: "Incluso",
     tagline: "Visual escuro elegante com destaque laranja.",
     description:
-      "O layout clássico de alta conversão do Navalho, com hero lateral, status ao vivo e cartões escuros.",
+      "O layout clássico de alta conversão do Navalhete, com hero lateral, status ao vivo e cartões escuros.",
     priceCents: 0,
     previewAccent: "#f97316",
     previewBg: "#0a0a0b",
