@@ -48,6 +48,8 @@ export interface TenantRecord {
   plan: TenantPlan;
   active: boolean;
   adminEmails: string[];
+  ownerName?: string;
+  documentId?: string; // CPF ou CNPJ
   billingDay?: number; // 1..28
   trialEndsAt?: string; // "YYYY-MM-DD" (30 dias grátis a partir da criação)
   nextDueDate?: string; // "YYYY-MM-DD"
@@ -227,6 +229,8 @@ export interface UpsertTenantInput {
   plan?: TenantPlan;
   active?: boolean;
   adminEmails?: string[];
+  ownerName?: string;
+  documentId?: string;
   billingDay?: number;
   trialEndsAt?: string;
   nextDueDate?: string;
@@ -352,6 +356,20 @@ export async function upsertTenant(
       input.adminEmails !== undefined
         ? sanitizeEmails(input.adminEmails)
         : existing?.adminEmails ?? [],
+    ...(input.ownerName !== undefined
+      ? input.ownerName.trim()
+        ? { ownerName: input.ownerName.trim().slice(0, 100) }
+        : {}
+      : existing?.ownerName
+        ? { ownerName: existing.ownerName }
+        : {}),
+    ...(input.documentId !== undefined
+      ? input.documentId.trim()
+        ? { documentId: input.documentId.trim().slice(0, 32) }
+        : {}
+      : existing?.documentId
+        ? { documentId: existing.documentId }
+        : {}),
     billingDay,
     trialEndsAt,
     nextDueDate,

@@ -12,9 +12,28 @@ export interface ChangelogEntry {
   items: ChangelogItem[];
 }
 
-export const APP_VERSION = "1.14.0";
+export const APP_VERSION = "1.15.0";
 
 export const CHANGELOG: ChangelogEntry[] = [
+  {
+    version: "1.15.0",
+    date: "21/12/2026",
+    title: "Login Único Inteligente (/login) e Assistente de Configuração em 4 Passos",
+    items: [
+      {
+        type: "feature",
+        text: "Botão laranja 'Entrar' no topo do site (ao lado de 'Testar') levando para a tela de login genérica (/login), que identifica automaticamente a barbearia do usuário e redireciona para o painel correto.",
+      },
+      {
+        type: "feature",
+        text: "Novo passo a passo guiado em 4 etapas após o login para novos clientes configurarem barbearia, logo, responsável, CPF/CNPJ, WhatsApp, modo de agendamento, horários e plano com 30 dias grátis.",
+      },
+      {
+        type: "improvement",
+        text: "Nome do responsável e CPF/CNPJ cadastrados são usados automaticamente na emissão do contrato oficial após o pagamento.",
+      },
+    ],
+  },
   {
     version: "1.14.0",
     date: "21/12/2026",

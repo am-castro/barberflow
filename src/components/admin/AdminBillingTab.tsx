@@ -45,6 +45,8 @@ interface BillingResponse {
   tenant: {
     slug: string;
     name: string;
+    ownerName?: string | null;
+    documentId?: string | null;
     plan: TenantPlan;
     active: boolean;
     trialEndsAt?: string;
@@ -320,8 +322,8 @@ export function AdminBillingTab({
     if (!data?.billing.hasPaidBefore) return null;
     return buildClientContractClauses({
       barbershopName,
-      responsibleName: userEmail || barbershopName,
-      documentId: `Conta: /${slug}`,
+      responsibleName: data.tenant.ownerName || userEmail || barbershopName,
+      documentId: data.tenant.documentId || `Conta: /${slug}`,
       phone: userEmail || "Cadastrado no painel",
       planName: currentPlanObj.name,
       monthlyPriceLabel: `${currentPlanObj.priceLabel}/mês`,

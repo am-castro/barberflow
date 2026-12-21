@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import type { BookingMode } from "@/config/barbershop";
 import { AdminAuthError, verifyFirebaseUser } from "@/lib/admin-auth";
 import { addDaysIso } from "@/lib/billing";
 import { getFortalezaNow } from "@/lib/schedule";
@@ -55,8 +56,17 @@ export async function POST(request: NextRequest) {
     const body = (await request.json()) as {
       name?: string;
       slug?: string;
+      tagline?: string;
+      logoUrl?: string;
+      ownerName?: string;
+      documentId?: string;
       whatsappPhone?: string;
       address?: string;
+      bookingMode?: BookingMode;
+      weekdayOpen?: string;
+      weekdayClose?: string;
+      saturdayOpen?: string;
+      saturdayClose?: string;
       plan?: string;
       acceptedTerms?: boolean;
     };
@@ -72,6 +82,22 @@ export async function POST(request: NextRequest) {
     if (name.length < 2) {
       return NextResponse.json(
         { error: "Informe o nome da sua barbearia (mínimo 2 caracteres)." },
+        { status: 400 }
+      );
+    }
+
+    const ownerName = String(body.ownerName ?? user.displayName ?? "").trim();
+    if (ownerName.length < 2) {
+      return NextResponse.json(
+        { error: "Informe o nome completo do responsável." },
+        { status: 400 }
+      );
+    }
+
+    const docDigits = String(body.documentId ?? "").replace(/\D/g, "");
+    if (docDigits.length !== 11 && docDigits.length !== 14) {
+      return NextResponse.json(
+        { error: "Informe um CPF (11 dígitos) ou CNPJ (14 dígitos) válido." },
         { status: 400 }
       );
     }
@@ -110,7 +136,11 @@ export async function POST(request: NextRequest) {
     const tenant = await upsertTenant({
       slug: desiredSlug,
       name,
+      ...(body.tagline?.trim() ? { tagline: body.tagline.trim() } : {}),
+      ...(body.logoUrl?.trim() ? { logoUrl: body.logoUrl.trim() } : {}),
       address: String(body.address ?? "").trim(),
+      ownerName,
+      documentId: String(body.documentId ?? "").trim(),
       plan,
       active: true,
       adminEmails: [user.email],
@@ -118,14 +148,37 @@ export async function POST(request: NextRequest) {
       nextDueDate: trialEndsAt,
     });
 
+    const defaults = getDefaultScheduleSettings();
     const phoneDigits = String(body.whatsappPhone ?? "").replace(/\D/g, "");
-    if (phoneDigits.length >= 10) {
-      const defaults = getDefaultScheduleSettings();
-      await saveScheduleSettings(tenant.slug, {
-        ...defaults,
-        whatsappPhone: phoneDigits,
-      });
-    }
+    const bookingMode: BookingMode =
+      body.bookingMode === "whatsapp_manual"
+        ? "whatsapp_manual"
+        : "direct_confirm";
+
+    const validTime = (t: unknown, fallback: string) =>
+      typeof t === "string" && /^\d{2}:\d{2}$/.test(t) ? t : fallback;
+
+    const wdOpen = validTime(body.weekdayOpen, "09:00");
+    const wdClose = validTime(body.weekdayClose, "19:00");
+    const satOpen = validTime(body.saturdayOpen, "09:00");
+    const satClose = validTime(body.saturdayClose, "17:00");
+
+    const openingHours = defaults.openingHours.map((d) => {
+      if (d.dayOfWeek >= 1 && d.dayOfWeek <= 5) {
+        return { ...d, open: wdOpen, close: wdClose };
+      }
+      if (d.dayOfWeek === 6) {
+        return { ...d, open: satOpen, close: satClose };
+      }
+      return d;
+    });
+
+    await saveScheduleSettings(tenant.slug, {
+      ...defaults,
+      ...(phoneDigits.length >= 10 ? { whatsappPhone: phoneDigits } : {}),
+      bookingMode,
+      openingHours,
+    });
 
     return NextResponse.json(
       {

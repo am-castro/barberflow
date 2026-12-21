@@ -104,6 +104,8 @@ export async function GET(
       tenant: {
         slug: tenant.slug,
         name: tenant.name,
+        ownerName: tenant.ownerName ?? null,
+        documentId: tenant.documentId ?? null,
         plan: tenant.plan,
         active: tenant.active,
         trialEndsAt: tenant.trialEndsAt,

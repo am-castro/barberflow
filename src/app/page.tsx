@@ -149,10 +149,16 @@ export default function SaaSLandingPage() {
           <div className="flex items-center gap-2">
             <ThemeToggle />
             <Link
-              href="/cadastro"
+              href="/barbearia-prime"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-zinc-700 bg-zinc-900 px-3 py-2 text-xs font-bold text-zinc-200 hover:border-orange-500/60 hover:text-orange-300 transition"
+            >
+              Testar
+            </Link>
+            <Link
+              href="/login"
               className="inline-flex items-center gap-1.5 rounded-xl bg-orange-500 px-3.5 py-2 text-xs font-extrabold uppercase tracking-wider text-zinc-950 hover:bg-orange-400 transition shadow-lg shadow-orange-950/30"
             >
-              Testar 30 Dias Grátis
+              Entrar
               <ArrowRight className="w-3.5 h-3.5" />
             </Link>
           </div>
@@ -491,7 +497,7 @@ export default function SaaSLandingPage() {
 
                 <div className="space-y-2.5 pt-2">
                   <Link
-                    href={`/cadastro?plano=${plan.id}`}
+                    href={`/login?plano=${plan.id}`}
                     className={`w-full inline-flex items-center justify-center gap-2 rounded-2xl px-5 py-3 text-xs font-extrabold uppercase tracking-wider transition ${
                       plan.highlight
                         ? "bg-orange-500 text-zinc-950 hover:bg-orange-400"
