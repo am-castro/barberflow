@@ -51,18 +51,28 @@ interface AdminAccessTabProps {
   slug: string;
   barbershopName: string;
   getAuthHeaders: () => Promise<Record<string, string>>;
+  initialSubTab?: "access" | "hours" | "backup";
 }
 
-type ConfigSubTab = "hours" | "backup" | "access";
+type ConfigSubTab = "access" | "hours" | "backup";
 
 export function AdminAccessTab({
   slug,
   barbershopName,
   getAuthHeaders,
+  initialSubTab = "access",
 }: AdminAccessTabProps) {
   const apiBase = `/api/t/${encodeURIComponent(slug)}`;
-  const [subTab, setSubTab] = useState<ConfigSubTab>("backup");
+  const [subTab, setSubTab] = useState<ConfigSubTab>(initialSubTab);
   const [changelogOpen, setChangelogOpen] = useState(false);
+
+  useEffect(() => {
+    setSubTab(initialSubTab);
+  }, [initialSubTab]);
+
+  const [inactiveAlertMonths, setInactiveAlertMonths] = useState<number>(2);
+  const [savingInactiveMonths, setSavingInactiveMonths] = useState(false);
+  const [inactiveMonthsSaved, setInactiveMonthsSaved] = useState(false);
 
   const [emails, setEmails] = useState<string[]>([]);
   const [ownerEmails, setOwnerEmails] = useState<string[]>([]);
@@ -184,6 +194,9 @@ export function AdminAccessTab({
         setLastDriveBackupAt(s?.lastDriveBackupAt ?? "");
         setLastDriveBackupEmail(s?.lastDriveBackupEmail ?? "");
         setLastDriveBackupUrl(s?.lastDriveBackupUrl ?? "");
+        if (typeof s?.inactiveAlertMonths === "number") {
+          setInactiveAlertMonths(s.inactiveAlertMonths);
+        }
       }
       if (snapRes.ok) {
         const sn = await snapRes.json();
@@ -685,9 +698,9 @@ export function AdminAccessTab({
       <div className="grid grid-cols-3 gap-1.5 p-1 rounded-2xl border border-zinc-800 bg-zinc-950">
         {(
           [
-            ["backup", "Backups", HardDrive],
-            ["hours", "Horários", Clock],
             ["access", "Ajustes", ShieldCheck],
+            ["hours", "Horários", Clock],
+            ["backup", "Backups", HardDrive],
           ] as const
         ).map(([key, label, Icon]) => (
           <button
@@ -920,6 +933,62 @@ export function AdminAccessTab({
               </button>
             </div>
           </form>
+
+          {/* Tempo do Alerta de Clientes Inativos */}
+          <div className="rounded-2xl border border-zinc-800 bg-zinc-950 p-4 space-y-3">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <Clock className="w-4 h-4 text-amber-400" />
+                <h3 className="text-sm font-bold text-white">
+                  Alerta de Clientes Inativos
+                </h3>
+              </div>
+              {savingInactiveMonths ? (
+                <Loader2 className="w-3.5 h-3.5 animate-spin text-amber-400" />
+              ) : inactiveMonthsSaved ? (
+                <span className="text-[11px] font-bold text-emerald-400 inline-flex items-center gap-1">
+                  <Check className="w-3.5 h-3.5" /> Salvo!
+                </span>
+              ) : null}
+            </div>
+            <p className="text-xs text-zinc-400">
+              Defina após quantos meses sem cortar um cliente aparece no alerta de inativos na aba Clientes.
+            </p>
+            <div className="flex flex-wrap items-center gap-2">
+              {[1, 2, 3, 6].map((m) => (
+                <button
+                  key={m}
+                  type="button"
+                  onClick={async () => {
+                    setInactiveAlertMonths(m);
+                    setSavingInactiveMonths(true);
+                    setInactiveMonthsSaved(false);
+                    try {
+                      const headers = await getAuthHeaders();
+                      const res = await fetch(`${apiBase}/settings`, {
+                        method: "PUT",
+                        headers: { ...headers, "Content-Type": "application/json" },
+                        body: JSON.stringify({ inactiveAlertMonths: m }),
+                      });
+                      if (res.ok) {
+                        setInactiveMonthsSaved(true);
+                        setTimeout(() => setInactiveMonthsSaved(false), 2000);
+                      }
+                    } finally {
+                      setSavingInactiveMonths(false);
+                    }
+                  }}
+                  className={`px-3.5 py-2 rounded-xl text-xs font-bold border transition cursor-pointer ${
+                    inactiveAlertMonths === m
+                      ? "bg-orange-500 text-zinc-950 border-orange-500"
+                      : "bg-zinc-900 text-zinc-300 border-zinc-800 hover:border-orange-500/50"
+                  }`}
+                >
+                  {m} {m === 1 ? "mês" : "meses"}
+                </button>
+              ))}
+            </div>
+          </div>
 
           {/* Mensagens Automáticas com Macros */}
           <form

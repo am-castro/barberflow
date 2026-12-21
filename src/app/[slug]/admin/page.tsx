@@ -76,6 +76,9 @@ function TenantAdminContent() {
   const [tenant, setTenant] = useState<TenantRecord | null>(null);
   const [accessError, setAccessError] = useState("");
   const [activeTab, setActiveTab] = useState<AdminTab>("dashboard");
+  const [configSubTab, setConfigSubTab] = useState<
+    "access" | "hours" | "backup"
+  >("access");
   const [unseenChangelog, setUnseenChangelog] = useState<ChangelogEntry[]>([]);
   const [showWhatsNew, setShowWhatsNew] = useState(false);
   const [overdueModalOpen, setOverdueModalOpen] = useState(false);
@@ -563,6 +566,10 @@ function TenantAdminContent() {
             slug={tenant.slug}
             barbershopName={tenant.name}
             getAuthHeaders={getAuthHeaders}
+            onOpenBackups={() => {
+              setConfigSubTab("backup");
+              setActiveTab("config");
+            }}
           />
         )}
         {activeTab === "agenda" && (
@@ -602,6 +609,7 @@ function TenantAdminContent() {
             slug={tenant.slug}
             barbershopName={tenant.name}
             getAuthHeaders={getAuthHeaders}
+            initialSubTab={configSubTab}
           />
         )}
         {activeTab === "tickets" && (
