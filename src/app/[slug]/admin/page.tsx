@@ -86,6 +86,7 @@ function TenantAdminContent() {
   const [billing, setBilling] = useState<TenantBillingSummary | null>(null);
   const [accessError, setAccessError] = useState("");
   const [activeTab, setActiveTab] = useState<AdminTab>("dashboard");
+  const tabHydratedRef = useRef(false);
   const [configSubTab, setConfigSubTab] = useState<ConfigSubTab>("access");
   const [unseenChangelog, setUnseenChangelog] = useState<ChangelogEntry[]>([]);
   const [showWhatsNew, setShowWhatsNew] = useState(false);
@@ -144,11 +145,44 @@ function TenantAdminContent() {
 
   useEffect(() => {
     if (typeof window === "undefined") return;
-    const tabParam = new URLSearchParams(window.location.search).get("tab");
-    if (tabParam === "billing") {
-      setActiveTab("billing");
+    const validTabs: AdminTab[] = [
+      "dashboard",
+      "agenda",
+      "customers",
+      "inventory",
+      "finance",
+      "config",
+      "tickets",
+      "billing",
+    ];
+    const urlTab = new URLSearchParams(window.location.search).get("tab");
+    let savedTab: string | null = null;
+    try {
+      savedTab = localStorage.getItem(`navalhete_admin_tab_${slug}`);
+    } catch {
+      // ignore
     }
-  }, []);
+    const candidate = urlTab || savedTab;
+    if (candidate && validTabs.includes(candidate as AdminTab)) {
+      setActiveTab(candidate as AdminTab);
+    }
+    tabHydratedRef.current = true;
+  }, [slug]);
+
+  useEffect(() => {
+    if (!tabHydratedRef.current || typeof window === "undefined") return;
+    if (isBillingLocked) return;
+    try {
+      localStorage.setItem(`navalhete_admin_tab_${slug}`, activeTab);
+      const url = new URL(window.location.href);
+      if (url.searchParams.get("tab") !== activeTab) {
+        url.searchParams.set("tab", activeTab);
+        window.history.replaceState({}, "", url.pathname + url.search);
+      }
+    } catch {
+      // ignore
+    }
+  }, [activeTab, slug, isBillingLocked]);
 
   useEffect(() => {
     if (isBillingLocked && activeTab !== "billing" && activeTab !== "tickets") {
