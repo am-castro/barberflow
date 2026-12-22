@@ -15,6 +15,7 @@ export interface CustomerRecord {
   phone: string;
   name: string;
   notes: string;
+  birthDate?: string; // "YYYY-MM-DD"
   createdAt: string;
   updatedAt: string;
 }
@@ -63,6 +64,7 @@ export async function upsertCustomer(
     phone: string;
     name: string;
     notes?: string;
+    birthDate?: string;
   }
 ): Promise<CustomerRecord> {
   const phone = normalizePhone(input.phone);
@@ -76,6 +78,13 @@ export async function upsertCustomer(
   }
 
   const notes = (input.notes ?? "").trim().slice(0, 240);
+  const cleanBirthDate =
+    typeof input.birthDate === "string" &&
+    /^\d{4}-\d{2}-\d{2}$/.test(input.birthDate.trim())
+      ? input.birthDate.trim()
+      : input.birthDate === ""
+        ? ""
+        : undefined;
   const now = new Date().toISOString();
 
   const db = getFirestoreDb();
@@ -86,10 +95,14 @@ export async function upsertCustomer(
       ? (existingSnap.data() as CustomerRecord)
       : null;
 
+    const finalBirthDate =
+      cleanBirthDate !== undefined ? cleanBirthDate : existing?.birthDate ?? "";
+
     const record: CustomerRecord = {
       phone,
       name,
       notes,
+      ...(finalBirthDate ? { birthDate: finalBirthDate } : {}),
       createdAt: existing?.createdAt ?? now,
       updatedAt: now,
     };
@@ -99,11 +112,17 @@ export async function upsertCustomer(
 
   const all = await readLocalCustomers(slug);
   const idx = all.findIndex((c) => c.phone === phone);
+  const existingLocal = idx >= 0 ? all[idx] : null;
+  const finalBirthDate =
+    cleanBirthDate !== undefined
+      ? cleanBirthDate
+      : existingLocal?.birthDate ?? "";
   const record: CustomerRecord = {
     phone,
     name,
     notes,
-    createdAt: idx >= 0 ? all[idx].createdAt : now,
+    ...(finalBirthDate ? { birthDate: finalBirthDate } : {}),
+    createdAt: existingLocal ? existingLocal.createdAt : now,
     updatedAt: now,
   };
   if (idx >= 0) all[idx] = record;

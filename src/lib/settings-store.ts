@@ -162,6 +162,10 @@ function sanitizeSettings(
       rawTpl?.appointmentConfirm,
       DEFAULT_MESSAGE_TEMPLATES.appointmentConfirm
     ),
+    birthdayClient: cleanTpl(
+      rawTpl?.birthdayClient,
+      DEFAULT_MESSAGE_TEMPLATES.birthdayClient
+    ),
   };
 
   const paymentMethods: PaymentMethodConfig[] = Array.isArray(

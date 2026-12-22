@@ -40,11 +40,13 @@ export async function POST(
       phone?: string;
       name?: string;
       notes?: string;
+      birthDate?: string;
     };
     const customer = await upsertCustomer(slug, {
       phone: body.phone ?? "",
       name: body.name ?? "",
       notes: body.notes ?? "",
+      birthDate: typeof body.birthDate === "string" ? body.birthDate : undefined,
     });
     return NextResponse.json({ customer }, { status: 201 });
   } catch (err) {
