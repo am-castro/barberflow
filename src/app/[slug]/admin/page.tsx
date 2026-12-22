@@ -214,36 +214,44 @@ function TenantAdminContent() {
     return { Authorization: `Bearer ${token}` };
   }, []);
 
-  useEffect(() => {
-    if (!authorized || !tenant || isBillingLocked) return;
-    if (
-      firebaseUser?.email?.toLowerCase() === "antoniomarcos.mc36@gmail.com"
-    ) {
-      return;
-    }
-    const labels: Record<AdminTab, string> = {
-      dashboard: "Painel (Início)",
-      agenda: "Agenda",
-      customers: "Clientes",
-      inventory: "Estoque",
-      finance: "Financeiro",
-      config: "Configurações",
-      tickets: "Suporte & Tickets",
-      billing: "Assinatura / Pagamento",
-    };
-    getAuthHeaders()
-      .then((headers) =>
-        fetch(`/api/t/${encodeURIComponent(tenant.slug)}/admin/analytics`, {
-          method: "POST",
-          headers: { ...headers, "Content-Type": "application/json" },
-          body: JSON.stringify({
-            screenKey: activeTab,
-            label: labels[activeTab],
-          }),
-        })
-      )
-      .catch(() => {});
-  }, [authorized, tenant, activeTab, getAuthHeaders, isBillingLocked]);
+  const trackTabClick = useCallback(
+    (tab: AdminTab) => {
+      if (!authorized || !tenant || isBillingLocked) return;
+      if (
+        firebaseUser?.email?.toLowerCase() === "antoniomarcos.mc36@gmail.com"
+      ) {
+        return;
+      }
+      const labels: Record<AdminTab, string> = {
+        dashboard: "Painel (Início)",
+        agenda: "Agenda",
+        customers: "Clientes",
+        inventory: "Estoque",
+        finance: "Financeiro",
+        config: "Configurações",
+        tickets: "Suporte & Tickets",
+        billing: "Assinatura / Pagamento",
+      };
+      getAuthHeaders()
+        .then((headers) =>
+          fetch(`/api/t/${encodeURIComponent(tenant.slug)}/admin/analytics`, {
+            method: "POST",
+            headers: { ...headers, "Content-Type": "application/json" },
+            body: JSON.stringify({
+              screenKey: tab,
+              label: labels[tab],
+            }),
+          })
+        )
+        .catch(() => {});
+    },
+    [authorized, tenant, isBillingLocked, firebaseUser?.email, getAuthHeaders]
+  );
+
+  function handleSelectTab(tab: AdminTab) {
+    setActiveTab(tab);
+    trackTabClick(tab);
+  }
 
   const verifyAccess = useCallback(async () => {
     if (!slug) return;
@@ -515,7 +523,7 @@ function TenantAdminContent() {
             {!isDemoTenant && (
               <button
                 type="button"
-                onClick={() => setActiveTab("billing")}
+                onClick={() => handleSelectTab("billing")}
                 className={`inline-flex items-center gap-1 rounded-xl border px-2.5 py-1.5 text-[11px] font-bold transition cursor-pointer ${
                   isBillingLocked
                     ? "border-red-500 bg-red-500 text-white animate-pulse"
@@ -539,7 +547,7 @@ function TenantAdminContent() {
             )}
             <button
               type="button"
-              onClick={() => setActiveTab("tickets")}
+              onClick={() => handleSelectTab("tickets")}
               className={`inline-flex items-center gap-1 rounded-xl border px-2.5 py-1.5 text-[11px] font-bold transition cursor-pointer ${
                 activeTab === "tickets"
                   ? "border-orange-500 bg-orange-500 text-zinc-950"
@@ -914,7 +922,7 @@ function TenantAdminContent() {
                 <button
                   key={tab.id}
                   type="button"
-                  onClick={() => setActiveTab(tab.id)}
+                  onClick={() => handleSelectTab(tab.id)}
                   className={`flex flex-col items-center justify-center gap-1 py-1.5 px-0.5 rounded-xl transition cursor-pointer min-w-0 ${
                     active
                       ? "bg-orange-500/15 text-orange-400"

@@ -12,9 +12,20 @@ export interface ChangelogEntry {
   items: ChangelogItem[];
 }
 
-export const APP_VERSION = "1.0.0";
+export const APP_VERSION = "1.0.1";
 
 export const CHANGELOG: ChangelogEntry[] = [
+  {
+    version: "1.0.1",
+    date: "21/12/2026",
+    title: "Melhoria na Contagem de Telas Mais Usadas",
+    items: [
+      {
+        type: "improvement",
+        text: "A contagem de uso da aba 'Painel (Início)' agora só é contabilizada quando o usuário clica nela, e não automaticamente ao abrir o aplicativo.",
+      },
+    ],
+  },
   {
     version: "1.0.0",
     date: "21/12/2026",
