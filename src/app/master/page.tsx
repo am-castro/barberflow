@@ -20,6 +20,7 @@ import {
   CreditCard,
   ExternalLink,
   FileText,
+  Gift,
   Handshake,
   Loader2,
   LogOut,
@@ -45,6 +46,7 @@ import {
   MasterPaymentsModal,
   MasterTemplateReleaseModal,
 } from "@/components/master/MasterBillingAndTemplatesModals";
+import { MasterFreeGrantModal } from "@/components/master/MasterFreeGrantModal";
 import { MasterPartnersPanel } from "@/components/master/MasterPartnersPanel";
 import { MasterTicketsPanel } from "@/components/master/MasterTicketsPanel";
 import { createGoogleProvider, getClientAuth } from "@/lib/firebase-client";
@@ -165,6 +167,9 @@ export default function MasterAdminPage() {
   const [modal, setModal] = useState<TenantFormState | null>(null);
   const [paymentsModalTenant, setPaymentsModalTenant] =
     useState<TenantRecord | null>(null);
+  const [freeGrantTenant, setFreeGrantTenant] = useState<TenantRecord | null>(
+    null
+  );
   const [templateReleaseOpen, setTemplateReleaseOpen] = useState(false);
   const [masterSection, setMasterSection] = useState<
     "tenants" | "tickets" | "partners"
@@ -1050,7 +1055,15 @@ export default function MasterAdminPage() {
                     </Link>
                   </div>
 
-                  <div className="flex items-center gap-1.5">
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => setFreeGrantTenant(t)}
+                      className="inline-flex items-center gap-1 rounded-lg border border-violet-500/40 bg-violet-500/10 px-2.5 py-1.5 text-xs font-bold text-violet-300 hover:bg-violet-500 hover:text-zinc-950 transition cursor-pointer"
+                    >
+                      <Gift className="w-3.5 h-3.5" />
+                      Liberar Grátis
+                    </button>
                     <button
                       type="button"
                       onClick={() => setPaymentsModalTenant(t)}
@@ -1481,6 +1494,22 @@ export default function MasterAdminPage() {
           </form>
         </div>
       )}
+      {/* Modal Liberar Itens Grátis (Cortesia Master) */}
+      {freeGrantTenant && (
+        <MasterFreeGrantModal
+          tenant={freeGrantTenant}
+          getAuthHeaders={getAuthHeaders}
+          onClose={() => setFreeGrantTenant(null)}
+          onUpdated={(updated, message) => {
+            setFreeGrantTenant(updated);
+            setTenants((prev) =>
+              prev.map((item) => (item.slug === updated.slug ? updated : item))
+            );
+            setActionMsg({ type: "success", text: message });
+          }}
+        />
+      )}
+
       {/* Modal Histórico & Registro de Pagamentos */}
       {paymentsModalTenant && (
         <MasterPaymentsModal
