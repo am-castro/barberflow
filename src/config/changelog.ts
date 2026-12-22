@@ -12,9 +12,20 @@ export interface ChangelogEntry {
   items: ChangelogItem[];
 }
 
-export const APP_VERSION = "1.0.1";
+export const APP_VERSION = "1.1.0";
 
 export const CHANGELOG: ChangelogEntry[] = [
+  {
+    version: "1.1.0",
+    date: "21/12/2026",
+    title: "Notificação de Tickets Respondidos pelo Suporte",
+    items: [
+      {
+        type: "feature",
+        text: "Quando o suporte responde um chamado, o painel exibe automaticamente um contador no botão 'Suporte' e uma faixa de aviso no topo para ver a resposta imediatamente.",
+      },
+    ],
+  },
   {
     version: "1.0.1",
     date: "21/12/2026",

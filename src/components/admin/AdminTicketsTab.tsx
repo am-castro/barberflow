@@ -18,6 +18,7 @@ import type { SupportTicketRecord } from "@/lib/tickets-store";
 interface AdminTicketsTabProps {
   slug: string;
   getAuthHeaders: () => Promise<Record<string, string>>;
+  onUnreadCountChange?: (count: number) => void;
 }
 
 async function compressTicketImage(file: File): Promise<string> {
@@ -87,6 +88,7 @@ const STATUS_BADGE: Record<
 export function AdminTicketsTab({
   slug,
   getAuthHeaders,
+  onUnreadCountChange,
 }: AdminTicketsTabProps) {
   const [tickets, setTickets] = useState<SupportTicketRecord[]>([]);
   const [loading, setLoading] = useState(true);
@@ -121,7 +123,11 @@ export function AdminTicketsTab({
       const res = await fetch(apiUrl, { headers, cache: "no-store" });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "Erro ao carregar tickets.");
-      setTickets(Array.isArray(data.tickets) ? data.tickets : []);
+      const list: SupportTicketRecord[] = Array.isArray(data.tickets)
+        ? data.tickets
+        : [];
+      setTickets(list);
+      onUnreadCountChange?.(list.filter((t) => t.unreadByTenant).length);
     } catch (err) {
       setErrorMsg(
         err instanceof Error ? err.message : "Erro ao carregar tickets."
@@ -129,7 +135,7 @@ export function AdminTicketsTab({
     } finally {
       setLoading(false);
     }
-  }, [apiUrl, getAuthHeaders]);
+  }, [apiUrl, getAuthHeaders, onUnreadCountChange]);
 
   useEffect(() => {
     loadTickets();
@@ -147,11 +153,13 @@ export function AdminTicketsTab({
           headers: { ...headers, "Content-Type": "application/json" },
           body: JSON.stringify({ action: "mark_read", ticketId: ticket.id }),
         });
-        setTickets((prev) =>
-          prev.map((t) =>
+        setTickets((prev) => {
+          const next = prev.map((t) =>
             t.id === ticket.id ? { ...t, unreadByTenant: false } : t
-          )
-        );
+          );
+          onUnreadCountChange?.(next.filter((t) => t.unreadByTenant).length);
+          return next;
+        });
       } catch {
         // ignore
       }

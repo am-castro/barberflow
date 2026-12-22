@@ -92,6 +92,7 @@ function TenantAdminContent() {
   const [overdueModalOpen, setOverdueModalOpen] = useState(false);
   const [isOverdue, setIsOverdue] = useState(false);
   const [welcomeTrialModalOpen, setWelcomeTrialModalOpen] = useState(false);
+  const [unreadTicketsCount, setUnreadTicketsCount] = useState(0);
 
   const isBillingLocked = Boolean(billing?.locked && !isSuperAdmin);
 
@@ -252,6 +253,35 @@ function TenantAdminContent() {
     setActiveTab(tab);
     trackTabClick(tab);
   }
+
+  useEffect(() => {
+    if (!authorized || !tenant) return;
+    let active = true;
+    const fetchUnread = async () => {
+      try {
+        const headers = await getAuthHeaders();
+        const res = await fetch(
+          `/api/t/${encodeURIComponent(tenant.slug)}/admin/tickets`,
+          { headers, cache: "no-store" }
+        );
+        if (!res.ok) return;
+        const data = await res.json();
+        const list = Array.isArray(data.tickets) ? data.tickets : [];
+        const count = list.filter(
+          (t: { unreadByTenant?: boolean }) => Boolean(t.unreadByTenant)
+        ).length;
+        if (active) setUnreadTicketsCount(count);
+      } catch {
+        // ignore
+      }
+    };
+    fetchUnread();
+    const timer = setInterval(fetchUnread, 60_000);
+    return () => {
+      active = false;
+      clearInterval(timer);
+    };
+  }, [authorized, tenant, getAuthHeaders]);
 
   const verifyAccess = useCallback(async () => {
     if (!slug) return;
@@ -548,15 +578,22 @@ function TenantAdminContent() {
             <button
               type="button"
               onClick={() => handleSelectTab("tickets")}
-              className={`inline-flex items-center gap-1 rounded-xl border px-2.5 py-1.5 text-[11px] font-bold transition cursor-pointer ${
+              className={`relative inline-flex items-center gap-1 rounded-xl border px-2.5 py-1.5 text-[11px] font-bold transition cursor-pointer ${
                 activeTab === "tickets"
                   ? "border-orange-500 bg-orange-500 text-zinc-950"
-                  : "border-zinc-800 bg-zinc-900 text-zinc-300 hover:border-orange-500/50 hover:text-orange-300"
+                  : unreadTicketsCount > 0
+                    ? "border-emerald-500/60 bg-emerald-500/15 text-emerald-300 hover:bg-emerald-500 hover:text-zinc-950"
+                    : "border-zinc-800 bg-zinc-900 text-zinc-300 hover:border-orange-500/50 hover:text-orange-300"
               }`}
               title="Suporte & Tickets"
             >
               <LifeBuoy className="w-3.5 h-3.5" />
               <span className="hidden xs:inline sm:inline">Suporte</span>
+              {unreadTicketsCount > 0 && (
+                <span className="ml-0.5 min-w-[18px] h-[18px] px-1 rounded-full bg-red-500 text-white text-[10px] font-extrabold inline-flex items-center justify-center animate-pulse">
+                  {unreadTicketsCount}
+                </span>
+              )}
             </button>
             <ThemeToggle className="w-8 h-8" />
             {isSuperAdmin && (
@@ -612,6 +649,32 @@ function TenantAdminContent() {
               Pix ou Cartão para liberar imediatamente todo o painel e o site da
               sua barbearia.
             </span>
+          </div>
+        </div>
+      )}
+
+      {/* Notificação de ticket respondido pelo suporte */}
+      {unreadTicketsCount > 0 && activeTab !== "tickets" && (
+        <div className="bg-emerald-500/15 border-b border-emerald-500/40">
+          <div className="max-w-4xl mx-auto px-4 py-2 flex flex-wrap items-center justify-between gap-2 text-xs">
+            <span className="text-emerald-300 font-semibold flex items-center gap-1.5">
+              <LifeBuoy className="w-3.5 h-3.5 shrink-0" />
+              Você tem{" "}
+              <strong>
+                {unreadTicketsCount}{" "}
+                {unreadTicketsCount === 1
+                  ? "ticket respondido"
+                  : "tickets respondidos"}
+              </strong>{" "}
+              pelo suporte aguardando visualização!
+            </span>
+            <button
+              type="button"
+              onClick={() => handleSelectTab("tickets")}
+              className="text-[11px] font-extrabold uppercase tracking-wider text-emerald-300 underline cursor-pointer shrink-0"
+            >
+              Ver Ticket →
+            </button>
           </div>
         </div>
       )}
@@ -899,6 +962,7 @@ function TenantAdminContent() {
           <AdminTicketsTab
             slug={tenant.slug}
             getAuthHeaders={getAuthHeaders}
+            onUnreadCountChange={setUnreadTicketsCount}
           />
         )}
       </main>
