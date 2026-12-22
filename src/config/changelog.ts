@@ -12,9 +12,20 @@ export interface ChangelogEntry {
   items: ChangelogItem[];
 }
 
-export const APP_VERSION = "1.5.0";
+export const APP_VERSION = "1.5.1";
 
 export const CHANGELOG: ChangelogEntry[] = [
+  {
+    version: "1.5.1",
+    date: "22/12/2026",
+    title: "Layout Lado a Lado para Horários Sobrepostos no Calendário",
+    items: [
+      {
+        type: "fix",
+        text: "Corrigida a sobreposição de cards na visão de Calendário: agendamentos com horários conflitantes agora são divididos automaticamente em colunas lado a lado (estilo Google Calendar) sem cobrir um ao outro.",
+      },
+    ],
+  },
   {
     version: "1.5.0",
     date: "22/12/2026",

@@ -113,8 +113,76 @@ export function AgendaCalendarView({
           a.status !== "rejected" &&
           (selectedBarberId === "all" || a.barberId === selectedBarberId)
       )
-      .sort((a, b) => timeToMinutes(a.startTime) - timeToMinutes(b.startTime));
+      .sort((a, b) => {
+        const diff = timeToMinutes(a.startTime) - timeToMinutes(b.startTime);
+        if (diff !== 0) return diff;
+        return (b.durationMinutes || 30) - (a.durationMinutes || 30);
+      });
   }, [appointments, selectedDate, selectedBarberId]);
+
+  // Layout em colunas lado a lado para horários sobrepostos (estilo Google Calendar)
+  const laidOutAppointments = useMemo(() => {
+    interface PositionedItem {
+      appt: AppointmentRecord;
+      startMin: number;
+      endMin: number;
+      col: number;
+      totalCols: number;
+    }
+
+    const items = dayAppointments.map((appt) => {
+      const s = timeToMinutes(appt.startTime);
+      const e = s + Math.max(20, appt.durationMinutes || 30);
+      return { appt, startMin: s, endMin: e };
+    });
+
+    const result: PositionedItem[] = [];
+    let cluster: typeof items = [];
+    let clusterEnd = -1;
+
+    const flushCluster = () => {
+      if (cluster.length === 0) return;
+      const colEnds: number[] = [];
+      const assigned: Array<{
+        appt: AppointmentRecord;
+        startMin: number;
+        endMin: number;
+        col: number;
+      }> = [];
+
+      for (const item of cluster) {
+        let colIdx = colEnds.findIndex((end) => end <= item.startMin);
+        if (colIdx === -1) {
+          colIdx = colEnds.length;
+          colEnds.push(item.endMin);
+        } else {
+          colEnds[colIdx] = item.endMin;
+        }
+        assigned.push({ ...item, col: colIdx });
+      }
+
+      const totalCols = Math.max(1, colEnds.length);
+      for (const a of assigned) {
+        result.push({ ...a, totalCols });
+      }
+      cluster = [];
+      clusterEnd = -1;
+    };
+
+    for (const item of items) {
+      if (cluster.length === 0 || item.startMin < clusterEnd) {
+        cluster.push(item);
+        if (item.endMin > clusterEnd) clusterEnd = item.endMin;
+      } else {
+        flushCluster();
+        cluster.push(item);
+        clusterEnd = item.endMin;
+      }
+    }
+    flushCluster();
+
+    return result;
+  }, [dayAppointments]);
 
   // Calcula faixa de horas visível (padrão 08:00 às 20:00, expandindo se houver horário fora)
   const { startHour, endHour } = useMemo(() => {
@@ -339,31 +407,38 @@ export function AgendaCalendarView({
               );
             })}
 
-            {/* Blocos de Agendamentos */}
-            {dayAppointments.map((appt) => {
-              const aStart = timeToMinutes(appt.startTime);
+            {/* Blocos de Agendamentos (lado a lado quando há conflito de horário) */}
+            {laidOutAppointments.map(({ appt, startMin: aStart, col, totalCols }) => {
               const dur = Math.max(20, appt.durationMinutes || 30);
               const top = ((aStart - startMin) / 60) * HOUR_HEIGHT_PX + 2;
               const height = Math.max(
                 36,
                 (dur / 60) * HOUR_HEIGHT_PX - 4
               );
+              const widthPct = 100 / totalCols;
+              const leftPct = col * widthPct;
+              const isNarrow = totalCols > 1;
               const isCompact = height < 54;
               const isPending = appt.status === "pending";
               const isWalkIn = appt.origin === "walkin";
               const totalWithTip = (appt.priceCents || 0) + (appt.paid ? appt.tipCents || 0 : 0);
 
               const cardStyle = isPending
-                ? "border-amber-500/45 bg-amber-500/12 border-l-amber-400"
+                ? "border-amber-500/50 bg-[#1a160c] border-l-amber-400"
                 : isWalkIn
-                  ? "border-violet-500/45 bg-violet-500/12 border-l-violet-400"
-                  : "border-emerald-500/35 bg-emerald-500/10 border-l-emerald-400";
+                  ? "border-violet-500/50 bg-[#171124] border-l-violet-400"
+                  : "border-emerald-500/40 bg-[#0d1c17] border-l-emerald-400";
 
               return (
                 <div
                   key={appt.id}
                   onClick={() => onClickAppointment(appt)}
-                  style={{ top: `${top}px`, height: `${height}px` }}
+                  style={{
+                    top: `${top}px`,
+                    height: `${height}px`,
+                    left: `calc(${leftPct}% + 4px)`,
+                    width: `calc(${widthPct}% - 8px)`,
+                  }}
                   role="button"
                   tabIndex={0}
                   onKeyDown={(e) => {
@@ -372,7 +447,9 @@ export function AgendaCalendarView({
                       onClickAppointment(appt);
                     }
                   }}
-                  className={`absolute inset-x-1.5 sm:inset-x-2 rounded-xl border border-l-4 px-3 py-1.5 flex items-start justify-between gap-2 overflow-hidden cursor-pointer hover:brightness-110 transition z-20 ${cardStyle}`}
+                  className={`absolute rounded-xl border border-l-4 ${
+                    isNarrow ? "px-2 py-1" : "px-3 py-1.5"
+                  } flex items-start justify-between gap-1.5 overflow-hidden cursor-pointer hover:brightness-110 transition z-20 ${cardStyle}`}
                 >
                   <div className="min-w-0 flex-1">
                     {isCompact ? (
