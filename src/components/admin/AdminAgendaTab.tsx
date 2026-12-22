@@ -85,6 +85,7 @@ export function AdminAgendaTab({
   const [payModalTarget, setPayModalTarget] = useState<AppointmentRecord | null>(
     null
   );
+  const [payTipInput, setPayTipInput] = useState("");
   const [savingPayment, setSavingPayment] = useState(false);
   const [services, setServices] = useState<ServiceItem[]>([]);
   const [barbers, setBarbers] = useState<BarberProfile[]>([]);
@@ -630,8 +631,20 @@ export function AdminAgendaTab({
     }
   }
 
+  function parseTipInputCents(raw: string): number {
+    const cleaned = raw.replace(/[^\d.,]/g, "").replace(",", ".");
+    const num = Number(cleaned);
+    if (!Number.isFinite(num) || num <= 0) return 0;
+    return Math.round(num * 100);
+  }
+
   function handleTogglePaid(appt: AppointmentRecord) {
-    // Abre modal para marcar pago, trocar forma de pagamento ou desmarcar pago
+    // Abre modal para marcar pago, trocar forma de pagamento, informar gorjeta ou desmarcar pago
+    setPayTipInput(
+      appt.tipCents && appt.tipCents > 0
+        ? (appt.tipCents / 100).toFixed(2).replace(".", ",")
+        : ""
+    );
     setPayModalTarget(appt);
   }
 
@@ -671,6 +684,7 @@ export function AdminAgendaTab({
           paymentMethodId: method?.id ?? "",
           paymentMethodName: method?.name ?? "",
           feePercent: method?.feePercent ?? 0,
+          tipCents: parseTipInputCents(payTipInput),
         }),
       });
       if (res.ok) {
@@ -1283,9 +1297,16 @@ export function AdminAgendaTab({
                     </p>
                   </div>
                   {appt.priceCents > 0 && (
-                    <span className="text-sm font-bold text-orange-400">
-                      {formatPriceBRL(appt.priceCents)}
-                    </span>
+                    <div className="text-right shrink-0">
+                      <span className="text-sm font-bold text-orange-400 block">
+                        {formatPriceBRL(appt.priceCents)}
+                      </span>
+                      {appt.paid && (appt.tipCents ?? 0) > 0 && (
+                        <span className="text-[10px] font-bold text-emerald-400 block">
+                          + {formatPriceBRL(appt.tipCents ?? 0)} gorjeta
+                        </span>
+                      )}
+                    </div>
                   )}
                 </div>
 
@@ -2055,6 +2076,63 @@ export function AdminAgendaTab({
               </button>
             </div>
 
+            {/* Gorjeta (opcional) */}
+            {(() => {
+              const tipCents = parseTipInputCents(payTipInput);
+              const totalWithTip = (payModalTarget.priceCents || 0) + tipCents;
+              return (
+                <div className="rounded-xl border border-zinc-800 bg-zinc-900/60 p-3 space-y-2">
+                  <div className="flex items-center justify-between gap-2">
+                    <label className="text-xs font-semibold text-zinc-200">
+                      Gorjeta (opcional — soma no lucro)
+                    </label>
+                    {tipCents > 0 && (
+                      <span className="text-[11px] font-bold text-emerald-400">
+                        Total: {formatPriceBRL(totalWithTip)}
+                      </span>
+                    )}
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <div className="relative flex-1">
+                      <span className="absolute left-3 top-1/2 -translate-y-1/2 text-xs font-bold text-zinc-500">
+                        R$
+                      </span>
+                      <input
+                        type="text"
+                        inputMode="decimal"
+                        value={payTipInput}
+                        onChange={(e) => setPayTipInput(e.target.value)}
+                        placeholder="0,00"
+                        className="w-full rounded-lg border border-zinc-800 bg-zinc-950 pl-8 pr-3 py-1.5 text-xs font-bold text-white placeholder:text-zinc-600 focus:border-emerald-500 focus:outline-none"
+                      />
+                    </div>
+                    {[5, 10, 20].map((v) => (
+                      <button
+                        key={v}
+                        type="button"
+                        onClick={() =>
+                          setPayTipInput(v.toFixed(2).replace(".", ","))
+                        }
+                        className="px-2 py-1.5 rounded-lg border border-emerald-500/35 bg-emerald-500/10 text-[11px] font-bold text-emerald-300 hover:bg-emerald-500 hover:text-zinc-950 transition cursor-pointer shrink-0"
+                      >
+                        +R${v}
+                      </button>
+                    ))}
+                    {payTipInput && (
+                      <button
+                        type="button"
+                        onClick={() => setPayTipInput("")}
+                        className="p-1.5 rounded-lg text-zinc-500 hover:text-white cursor-pointer"
+                        title="Limpar gorjeta"
+                      >
+                        <X className="w-3.5 h-3.5" />
+                      </button>
+                    )}
+                  </div>
+                </div>
+              );
+            })()}
+
             {/* Opção rápida sem escolher forma (0% de taxa) */}
             <button
               type="button"
@@ -2078,13 +2156,13 @@ export function AdminAgendaTab({
                 </p>
                 <div className="grid grid-cols-2 gap-2">
                   {paymentMethods.map((pm) => {
+                    const grossWithTip =
+                      (payModalTarget.priceCents || 0) +
+                      parseTipInputCents(payTipInput);
                     const feeCents = Math.round(
-                      (payModalTarget.priceCents || 0) * (pm.feePercent / 100)
+                      grossWithTip * (pm.feePercent / 100)
                     );
-                    const netCents = Math.max(
-                      0,
-                      (payModalTarget.priceCents || 0) - feeCents
-                    );
+                    const netCents = Math.max(0, grossWithTip - feeCents);
                     const isCurrent =
                       payModalTarget.paid &&
                       (payModalTarget.paymentMethodId === pm.id ||

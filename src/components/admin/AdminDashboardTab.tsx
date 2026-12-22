@@ -329,7 +329,11 @@ export function AdminDashboardTab({
     [confirmedInPeriod]
   );
   const collectedRevenueCents = useMemo(
-    () => paidInPeriod.reduce((sum, a) => sum + (a.priceCents || 0), 0),
+    () =>
+      paidInPeriod.reduce(
+        (sum, a) => sum + (a.priceCents || 0) + (a.tipCents || 0),
+        0
+      ),
     [paidInPeriod]
   );
   const totalFeesCents = useMemo(
@@ -337,7 +341,8 @@ export function AdminDashboardTab({
       paidInPeriod.reduce((sum, a) => {
         if (typeof a.feeCents === "number") return sum + a.feeCents;
         const pct = a.feePercent ?? 0;
-        return sum + Math.round((a.priceCents || 0) * (pct / 100));
+        const gross = (a.priceCents || 0) + (a.tipCents || 0);
+        return sum + Math.round(gross * (pct / 100));
       }, 0),
     [paidInPeriod]
   );
@@ -353,7 +358,7 @@ export function AdminDashboardTab({
   // Comparativo: Com Agendamento vs Sem Agendamento (Avulso)
   const originStats = useMemo(() => {
     const calcNet = (a: AppointmentRecord) => {
-      const gross = a.priceCents || 0;
+      const gross = (a.priceCents || 0) + (a.tipCents || 0);
       const fee =
         typeof a.feeCents === "number"
           ? a.feeCents
@@ -367,12 +372,12 @@ export function AdminDashboardTab({
     const walkinPaid = paidInPeriod.filter((a) => a.origin === "walkin");
 
     const scheduledGrossCents = scheduledPaid.reduce(
-      (s, a) => s + (a.priceCents || 0),
+      (s, a) => s + (a.priceCents || 0) + (a.tipCents || 0),
       0
     );
     const scheduledNetCents = scheduledPaid.reduce((s, a) => s + calcNet(a), 0);
     const walkinGrossCents = walkinPaid.reduce(
-      (s, a) => s + (a.priceCents || 0),
+      (s, a) => s + (a.priceCents || 0) + (a.tipCents || 0),
       0
     );
     const walkinNetCents = walkinPaid.reduce((s, a) => s + calcNet(a), 0);
