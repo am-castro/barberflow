@@ -1493,6 +1493,7 @@ export function AdminAccessTab({
             barbershopName={barbershopName}
             barbershopAddress={tenantAddress}
             buyerEmail={userEmail}
+            accentColor={accentColor}
             activeTemplateId={activeTemplateId}
             ownedTemplateIds={ownedTemplateIds}
             getAuthHeaders={getAuthHeaders}

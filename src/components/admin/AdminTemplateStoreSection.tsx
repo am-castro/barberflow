@@ -7,6 +7,7 @@ import {
   CheckCircle2,
   Copy,
   ExternalLink,
+  Eye,
   Loader2,
   Lock,
   MessageCircle,
@@ -29,6 +30,7 @@ interface AdminTemplateStoreSectionProps {
   barbershopName: string;
   barbershopAddress?: string;
   buyerEmail?: string;
+  accentColor?: string;
   activeTemplateId?: LandingTemplateId;
   ownedTemplateIds?: LandingTemplateId[];
   getAuthHeaders: () => Promise<Record<string, string>>;
@@ -40,6 +42,7 @@ export function AdminTemplateStoreSection({
   barbershopName,
   barbershopAddress,
   buyerEmail,
+  accentColor,
   activeTemplateId = DEFAULT_TEMPLATE_ID,
   ownedTemplateIds = [DEFAULT_TEMPLATE_ID],
   getAuthHeaders,
@@ -224,7 +227,22 @@ export function AdminTemplateStoreSection({
                   </ul>
                 </div>
 
-                <div className="pt-2">
+                <div className="pt-2 space-y-2">
+                  <Link
+                    href={`/${SAAS_INFO.demoSlug}?previewTemplate=${encodeURIComponent(
+                      tpl.id
+                    )}${
+                      accentColor
+                        ? `&accent=${encodeURIComponent(accentColor)}`
+                        : ""
+                    }`}
+                    target="_blank"
+                    className="w-full inline-flex items-center justify-center gap-1.5 rounded-xl border border-zinc-700 bg-zinc-900 py-2 text-xs font-bold text-zinc-200 hover:border-orange-500/50 hover:text-orange-300 transition"
+                  >
+                    <Eye className="w-3.5 h-3.5" />
+                    Visualizar Preview
+                  </Link>
+
                   {isActive ? (
                     <div className="w-full inline-flex items-center justify-center gap-1.5 rounded-xl bg-emerald-500/15 border border-emerald-500/35 py-2 text-xs font-bold text-emerald-400">
                       <CheckCircle2 className="w-3.5 h-3.5" />

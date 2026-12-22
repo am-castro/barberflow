@@ -12,9 +12,24 @@ export interface ChangelogEntry {
   items: ChangelogItem[];
 }
 
-export const APP_VERSION = "1.16.0";
+export const APP_VERSION = "1.17.0";
 
 export const CHANGELOG: ChangelogEntry[] = [
+  {
+    version: "1.17.0",
+    date: "21/12/2026",
+    title: "Preview Ao Vivo de Templates e Cor Principal na Landing Page",
+    items: [
+      {
+        type: "feature",
+        text: "Novo botão 'Visualizar Preview' em cada card da Loja de Templates para ver como a landing page fica ao vivo (com dados de exemplo e na sua cor escolhida) antes de ativar ou comprar.",
+      },
+      {
+        type: "improvement",
+        text: "A cor principal configurada em Config → Ajustes agora também é aplicada nos botões, destaques e brilho de fundo da landing page da barbearia.",
+      },
+    ],
+  },
   {
     version: "1.16.0",
     date: "21/12/2026",

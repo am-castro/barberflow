@@ -2,7 +2,7 @@
 
 import { Suspense, useEffect, useState } from "react";
 import Link from "next/link";
-import { useParams } from "next/navigation";
+import { useParams, useSearchParams } from "next/navigation";
 import {
   AlertTriangle,
   ArrowRight,
@@ -11,6 +11,7 @@ import {
   Clock,
   Crown,
   ExternalLink,
+  Eye,
   Flame,
   Loader2,
   MapPin,
@@ -18,6 +19,11 @@ import {
   ShieldCheck,
   Sparkles,
 } from "lucide-react";
+import {
+  getTemplateById,
+  isValidTemplateId,
+  type LandingTemplateId,
+} from "@/config/templates";
 import type { TenantPublicInfo } from "@/components/AppShell";
 import { GallerySection } from "@/components/GallerySection";
 import {
@@ -30,12 +36,32 @@ import { SiteFooter } from "@/components/SiteFooter";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import {
   applyTenantAccentColor,
+  DEFAULT_ACCENT_COLOR,
   resetTenantAccentColor,
 } from "@/lib/accent-theme";
 
+function hexToRgba(hex: string, alpha: number): string {
+  const clean = hex.trim();
+  if (!/^#[0-9A-Fa-f]{6}$/.test(clean)) return `rgba(249,115,22,${alpha})`;
+  const n = parseInt(clean.slice(1), 16);
+  return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${alpha})`;
+}
+
 function TenantLandingContent() {
   const params = useParams<{ slug: string }>();
+  const searchParams = useSearchParams();
   const slug = String(params?.slug ?? "");
+
+  const rawPreviewTpl = searchParams.get("previewTemplate") ?? "";
+  const previewTemplateId: LandingTemplateId | null = isValidTemplateId(
+    rawPreviewTpl
+  )
+    ? (rawPreviewTpl as LandingTemplateId)
+    : null;
+  const rawPreviewAccent = (searchParams.get("accent") ?? "").trim();
+  const previewAccent = /^#[0-9A-Fa-f]{6}$/.test(rawPreviewAccent)
+    ? rawPreviewAccent.toUpperCase()
+    : null;
 
   const [tenant, setTenant] = useState<TenantPublicInfo | null>(null);
   const [loading, setLoading] = useState(true);
@@ -77,14 +103,20 @@ function TenantLandingContent() {
     };
   }, [slug]);
 
+  const effectiveAccent = (
+    previewAccent ||
+    tenant?.accentColor ||
+    DEFAULT_ACCENT_COLOR
+  ).toUpperCase();
+
   useEffect(() => {
-    if (tenant?.accentColor) {
-      applyTenantAccentColor(tenant.accentColor);
+    if (tenant) {
+      applyTenantAccentColor(effectiveAccent);
     }
     return () => {
       resetTenantAccentColor();
     };
-  }, [tenant?.accentColor]);
+  }, [tenant, effectiveAccent]);
 
   if (loading) {
     return (
@@ -117,45 +149,77 @@ function TenantLandingContent() {
     );
   }
 
-  const tpl = tenant.activeTemplateId ?? "classic-dark";
+  const tpl = previewTemplateId ?? tenant.activeTemplateId ?? "classic-dark";
+  const previewTemplateMeta = previewTemplateId
+    ? getTemplateById(previewTemplateId)
+    : null;
+  const hasCustomAccent = effectiveAccent !== DEFAULT_ACCENT_COLOR;
+
   const isUrban = tpl === "urban-street";
   const isRoyal = tpl === "royal-gold";
   const isMinimal = tpl === "minimal-studio";
 
-  const accentBtnClass = isUrban
-    ? "bg-cyan-400 text-zinc-950 hover:bg-cyan-300 shadow-cyan-950/50"
-    : isRoyal
-      ? "bg-[#d4af37] text-zinc-950 hover:bg-[#e3c356] shadow-amber-950/50"
-      : isMinimal
-        ? "bg-rose-600 text-white hover:bg-rose-500 shadow-rose-950/40"
-        : "bg-orange-500 text-zinc-950 hover:bg-orange-400 shadow-orange-950/40";
+  const accentBtnClass = hasCustomAccent
+    ? "bg-orange-500 text-zinc-950 hover:bg-orange-400 shadow-orange-950/40"
+    : isUrban
+      ? "bg-cyan-400 text-zinc-950 hover:bg-cyan-300 shadow-cyan-950/50"
+      : isRoyal
+        ? "bg-[#d4af37] text-zinc-950 hover:bg-[#e3c356] shadow-amber-950/50"
+        : isMinimal
+          ? "bg-rose-600 text-white hover:bg-rose-500 shadow-rose-950/40"
+          : "bg-orange-500 text-zinc-950 hover:bg-orange-400 shadow-orange-950/40";
 
-  const accentBorderClass = isUrban
-    ? "border-cyan-400/45"
-    : isRoyal
-      ? "border-[#d4af37]/50"
-      : isMinimal
-        ? "border-rose-500/45"
-        : "border-orange-500/40";
+  const accentBorderClass = hasCustomAccent
+    ? "border-orange-500/45"
+    : isUrban
+      ? "border-cyan-400/45"
+      : isRoyal
+        ? "border-[#d4af37]/50"
+        : isMinimal
+          ? "border-rose-500/45"
+          : "border-orange-500/40";
 
-  const accentTextClass = isUrban
-    ? "text-cyan-400"
-    : isRoyal
-      ? "text-[#d4af37]"
-      : isMinimal
-        ? "text-rose-400"
-        : "text-orange-400";
+  const accentTextClass = hasCustomAccent
+    ? "text-orange-400"
+    : isUrban
+      ? "text-cyan-400"
+      : isRoyal
+        ? "text-[#d4af37]"
+        : isMinimal
+          ? "text-rose-400"
+          : "text-orange-400";
 
-  const heroGlowStyle = isUrban
-    ? "radial-gradient(ellipse at top right, rgba(6,182,212,0.22), transparent 55%), radial-gradient(ellipse at bottom left, rgba(249,115,22,0.16), transparent 55%)"
-    : isRoyal
-      ? "radial-gradient(ellipse at top center, rgba(212,175,55,0.22), transparent 60%)"
-      : isMinimal
-        ? "radial-gradient(ellipse at top left, rgba(225,29,72,0.16), transparent 55%)"
-        : "radial-gradient(ellipse at top, rgba(249,115,22,0.16), transparent 60%)";
+  const heroGlowStyle = hasCustomAccent
+    ? `radial-gradient(ellipse at top, ${hexToRgba(effectiveAccent, 0.22)}, transparent 60%)`
+    : isUrban
+      ? "radial-gradient(ellipse at top right, rgba(6,182,212,0.22), transparent 55%), radial-gradient(ellipse at bottom left, rgba(249,115,22,0.16), transparent 55%)"
+      : isRoyal
+        ? "radial-gradient(ellipse at top center, rgba(212,175,55,0.22), transparent 60%)"
+        : isMinimal
+          ? "radial-gradient(ellipse at top left, rgba(225,29,72,0.16), transparent 55%)"
+          : "radial-gradient(ellipse at top, rgba(249,115,22,0.16), transparent 60%)";
 
   return (
     <div id="inicio" className="min-h-screen flex flex-col bg-[#0a0a0b] text-zinc-100">
+      {/* Faixa de Pré-visualização de Template */}
+      {previewTemplateMeta && (
+        <div className="bg-orange-500 text-zinc-950">
+          <div className="max-w-6xl mx-auto px-4 sm:px-6 py-2 flex flex-wrap items-center justify-between gap-2 text-xs font-extrabold">
+            <span className="inline-flex items-center gap-1.5">
+              <Eye className="w-4 h-4 shrink-0" />
+              Pré-visualização do Template: {previewTemplateMeta.name} (dados de exemplo)
+            </span>
+            <span className="text-[11px] font-bold opacity-85">
+              {previewTemplateMeta.priceCents === 0
+                ? "Template Gratuito"
+                : `Valor único: R$ ${(previewTemplateMeta.priceCents / 100)
+                    .toFixed(2)
+                    .replace(".", ",")}`}
+            </span>
+          </div>
+        </div>
+      )}
+
       {/* Header */}
       <header className="sticky top-0 z-40 border-b border-zinc-800/80 bg-zinc-950/85 backdrop-blur-md">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
