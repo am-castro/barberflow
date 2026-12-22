@@ -12,9 +12,28 @@ export interface ChangelogEntry {
   items: ChangelogItem[];
 }
 
-export const APP_VERSION = "1.1.0";
+export const APP_VERSION = "1.2.0";
 
 export const CHANGELOG: ChangelogEntry[] = [
+  {
+    version: "1.2.0",
+    date: "21/12/2026",
+    title: "Portal Autenticado do Parceiro e Código de Indicação no Cadastro e Ajustes",
+    items: [
+      {
+        type: "feature",
+        text: "Novo Portal do Parceiro (/parceiros) com login Google, geração de link (?partner=CODIGO), saldo em tempo real (incluindo regra de saldo negativo em caso de cancelamento) e status ao vivo de cada barbearia indicada (Em Teste, Expirado/Inválido, Pago ou Cancelado).",
+      },
+      {
+        type: "feature",
+        text: "Campo opcional 'Alguém indicou o sistema Navalhete para você? Coloque o código aqui' no cadastro de novas barbearias.",
+      },
+      {
+        type: "feature",
+        text: "Novo campo 'Código de Parceiro / Indicação' em Config → Ajustes para barbearias que ainda não realizaram o primeiro pagamento.",
+      },
+    ],
+  },
   {
     version: "1.1.0",
     date: "21/12/2026",

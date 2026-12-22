@@ -130,8 +130,8 @@ export function buildPartnerContractClauses(data: PartnerContractData) {
         body: `Para cada barbearia indicada pelo PARCEIRO (identificada pelo código ${code} ou registro prévio na plataforma) que efetivamente fechar negócio e confirmar o pagamento da primeira mensalidade, o PARCEIRO receberá a título de comissão 100% (cem por cento) do valor líquido do 1º (primeiro) mês pago por aquele cliente, creditado na chave Pix ${pix}.`,
       },
       {
-        heading: "3. PERÍODO DE TESTE E CONFIRMAÇÃO DA COMISSÃO",
-        body: "Toda nova barbearia indicada tem direito a 30 (trinta) dias gratuitos de teste. A comissão do PARCEIRO (100% do valor líquido da 1ª mensalidade paga) é liberada assim que a barbearia aprova o sistema e confirma o pagamento da primeira mensalidade. Em caso de contestação bancária/estorno involuntário (chargeback) da cobrança, a comissão referente àquela indicação será compensada ou estornada.",
+        heading: "3. PERÍODO DE TESTE, VALIDADE E COMPENSAÇÃO DE SALDO NEGATIVO",
+        body: "Toda nova barbearia indicada tem direito a 30 (trinta) dias gratuitos de teste. Caso o período de teste expire sem pagamento, a indicação fica inválida enquanto pendente, voltando a valer comissão caso o cliente efetue o primeiro pagamento futuramente. A comissão do PARCEIRO (100% do valor líquido da 1ª mensalidade paga) é liberada na confirmação do primeiro pagamento. Em caso de cancelamento ou estorno (chargeback) de uma venda cuja comissão já tenha sido repassada, o valor correspondente será lançado como saldo negativo (dívida) na conta do PARCEIRO e abatido automaticamente das próximas indicações fechadas.",
       },
       {
         heading: "4. INEXISTÊNCIA DE VÍNCULO EMPREGATÍCIO",

@@ -159,6 +159,13 @@ export function AdminAccessTab({
   const [accentColor, setAccentColor] = useState(DEFAULT_ACCENT_COLOR);
   const [savingAccent, setSavingAccent] = useState(false);
   const [accentSaved, setAccentSaved] = useState(false);
+  const [hasPaidBefore, setHasPaidBefore] = useState(true);
+  const [partnerCodeInput, setPartnerCodeInput] = useState("");
+  const [savingPartnerCode, setSavingPartnerCode] = useState(false);
+  const [partnerCodeMsg, setPartnerCodeMsg] = useState<{
+    type: "success" | "error";
+    text: string;
+  } | null>(null);
   const [customDomain, setCustomDomain] = useState("");
   const [domainInput, setDomainInput] = useState("");
   const [domainStatus, setDomainStatus] = useState<VercelDomainStatus | null>(null);
@@ -185,11 +192,12 @@ export function AdminAccessTab({
     setErrorMsg("");
     try {
       const headers = await getAuthHeaders();
-      const [accessRes, settingsRes, snapRes, domainRes] = await Promise.all([
+      const [accessRes, settingsRes, snapRes, domainRes, refRes] = await Promise.all([
         fetch(`${apiBase}/admin/access`, { headers, cache: "no-store" }),
         fetch(`${apiBase}/settings`, { cache: "no-store" }),
         fetch(`${apiBase}/admin/backup?list=snapshots`, { headers, cache: "no-store" }),
         fetch(`${apiBase}/admin/domain`, { headers, cache: "no-store" }),
+        fetch(`${apiBase}/admin/referral`, { headers, cache: "no-store" }),
       ]);
       if (accessRes.ok) {
         const data = await accessRes.json();
@@ -263,10 +271,44 @@ export function AdminAccessTab({
         setDomainInput(savedDom);
         setDomainStatus(dm.status ?? null);
       }
+      if (refRes.ok) {
+        const rf = await refRes.json();
+        setHasPaidBefore(Boolean(rf.hasPaidBefore));
+        setPartnerCodeInput(rf.referredByPartnerCode || "");
+      }
     } finally {
       setLoading(false);
     }
   }, [getAuthHeaders, apiBase]);
+
+  async function handleSavePartnerCode(e: React.FormEvent) {
+    e.preventDefault();
+    setSavingPartnerCode(true);
+    setPartnerCodeMsg(null);
+    try {
+      const headers = await getAuthHeaders();
+      const res = await fetch(`${apiBase}/admin/referral`, {
+        method: "PUT",
+        headers: { ...headers, "Content-Type": "application/json" },
+        body: JSON.stringify({ code: partnerCodeInput }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data.error || "Código inválido.");
+      }
+      setPartnerCodeMsg({
+        type: "success",
+        text: data.message || "Código de indicação salvo!",
+      });
+    } catch (err) {
+      setPartnerCodeMsg({
+        type: "error",
+        text: err instanceof Error ? err.message : "Erro ao salvar código.",
+      });
+    } finally {
+      setSavingPartnerCode(false);
+    }
+  }
 
   async function handleSaveAccentColor(nextHex: string) {
     const clean = nextHex.trim().toUpperCase();
@@ -1021,6 +1063,58 @@ export function AdminAccessTab({
               </button>
             </div>
           </form>
+
+          {/* Código de Parceiro / Indicação (apenas antes do 1º pagamento) */}
+          {!hasPaidBefore && (
+            <form
+              onSubmit={handleSavePartnerCode}
+              className="rounded-2xl border border-zinc-800 bg-zinc-950 p-4 space-y-3"
+            >
+              <div className="flex items-center gap-2">
+                <Sparkles className="w-4 h-4 text-emerald-400" />
+                <h3 className="text-sm font-bold text-white">
+                  Código de Parceiro / Indicação
+                </h3>
+              </div>
+              <p className="text-xs text-zinc-400">
+                Alguém indicou o sistema Navalhete para você? Informe o código
+                antes do seu primeiro pagamento para contabilizar a indicação.
+              </p>
+              <div className="flex gap-2">
+                <input
+                  type="text"
+                  value={partnerCodeInput}
+                  onChange={(e) =>
+                    setPartnerCodeInput(
+                      e.target.value
+                        .toUpperCase()
+                        .replace(/[^A-Z0-9_-]/g, "")
+                    )
+                  }
+                  placeholder="Ex: MARCOS123 ou NV-SHOP1A"
+                  className="flex-1 rounded-xl border border-zinc-800 bg-zinc-900 px-3 py-2 text-xs font-mono uppercase text-orange-300"
+                />
+                <button
+                  type="submit"
+                  disabled={savingPartnerCode}
+                  className="rounded-xl bg-emerald-500 px-4 py-2 text-xs font-extrabold text-zinc-950 hover:bg-emerald-400 disabled:opacity-50 cursor-pointer shrink-0"
+                >
+                  {savingPartnerCode ? "Salvando..." : "Vincular"}
+                </button>
+              </div>
+              {partnerCodeMsg && (
+                <p
+                  className={`text-xs font-semibold ${
+                    partnerCodeMsg.type === "success"
+                      ? "text-emerald-400"
+                      : "text-red-400"
+                  }`}
+                >
+                  {partnerCodeMsg.text}
+                </p>
+              )}
+            </form>
+          )}
 
           {/* Cor Principal da Barbearia */}
           <div className="rounded-2xl border border-zinc-800 bg-zinc-950 p-4 space-y-3.5">

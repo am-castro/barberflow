@@ -171,6 +171,7 @@ export function UnifiedLoginOnboarding() {
   const [errorMsg, setErrorMsg] = useState("");
   const [refPartnerCode, setRefPartnerCode] = useState("");
   const [refInviteCode, setRefInviteCode] = useState("");
+  const [referralInput, setReferralInput] = useState("");
 
   useEffect(() => {
     try {
@@ -180,8 +181,13 @@ export function UnifiedLoginOnboarding() {
       const inv =
         (searchParams.get("invite") ?? "").trim().toUpperCase() ||
         (localStorage.getItem(INVITE_REF_STORAGE_KEY) ?? "").trim().toUpperCase();
-      if (p) setRefPartnerCode(p);
-      else if (inv) setRefInviteCode(inv);
+      if (p) {
+        setRefPartnerCode(p);
+        setReferralInput(p);
+      } else if (inv) {
+        setRefInviteCode(inv);
+        setReferralInput(inv);
+      }
     } catch {
       // ignore
     }
@@ -378,6 +384,7 @@ export function UnifiedLoginOnboarding() {
           saturdayClose,
           plan,
           acceptedTerms,
+          ...(referralInput.trim() ? { referralCode: referralInput.trim().toUpperCase() } : {}),
           ...(refPartnerCode ? { referredByPartnerCode: refPartnerCode } : {}),
           ...(refInviteCode ? { referredByInviteCode: refInviteCode } : {}),
         }),
@@ -1052,6 +1059,26 @@ export function UnifiedLoginOnboarding() {
                         </button>
                       );
                     })}
+                  </div>
+
+                  {/* Código de Parceiro / Indicação (opcional) */}
+                  <div className="rounded-2xl border border-zinc-800 bg-zinc-900/50 p-4 space-y-2">
+                    <label className="text-xs font-bold text-zinc-200 block">
+                      Alguém indicou o sistema Navalhete para você? Coloque o código aqui (opcional)
+                    </label>
+                    <input
+                      type="text"
+                      value={referralInput}
+                      onChange={(e) =>
+                        setReferralInput(
+                          e.target.value
+                            .toUpperCase()
+                            .replace(/[^A-Z0-9_-]/g, "")
+                        )
+                      }
+                      placeholder="Ex: MARCOS123 ou NV-SHOP1A"
+                      className="w-full rounded-xl border border-zinc-800 bg-zinc-950 px-3.5 py-2.5 text-sm font-mono uppercase text-orange-300 placeholder:text-zinc-600"
+                    />
                   </div>
 
                   {/* Resumo */}

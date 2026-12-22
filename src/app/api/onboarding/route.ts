@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import type { BookingMode } from "@/config/barbershop";
 import { AdminAuthError, verifyFirebaseUser } from "@/lib/admin-auth";
 import { addDaysIso } from "@/lib/billing";
+import { listPartners } from "@/lib/partners-store";
 import { getFortalezaNow } from "@/lib/schedule";
 import {
   getDefaultScheduleSettings,
@@ -70,6 +71,7 @@ export async function POST(request: NextRequest) {
       saturdayClose?: string;
       plan?: string;
       acceptedTerms?: boolean;
+      referralCode?: string;
       referredByPartnerCode?: string;
       referredByInviteCode?: string;
     };
@@ -136,17 +138,42 @@ export async function POST(request: NextRequest) {
     const todayIso = getFortalezaNow().dateStr;
     const trialEndsAt = addDaysIso(todayIso, 30);
 
-    const partnerCode = String(body.referredByPartnerCode ?? "")
+    let partnerCode = String(body.referredByPartnerCode ?? "")
       .trim()
       .toUpperCase()
       .replace(/[^A-Z0-9_-]/g, "");
-    const inviteCode = String(body.referredByInviteCode ?? "")
+    let inviteCode = String(body.referredByInviteCode ?? "")
+      .trim()
+      .toUpperCase()
+      .replace(/[^A-Z0-9_-]/g, "");
+    const manualCode = String(body.referralCode ?? "")
       .trim()
       .toUpperCase()
       .replace(/[^A-Z0-9_-]/g, "");
 
     let referredByTenantSlug: string | undefined;
-    if (!partnerCode && inviteCode) {
+
+    if (manualCode) {
+      const partners = await listPartners();
+      const matchedPartner = partners.find(
+        (p) => p.active && p.referralCode.toUpperCase() === manualCode
+      );
+      if (matchedPartner) {
+        partnerCode = matchedPartner.referralCode;
+        inviteCode = "";
+      } else {
+        const refShop = await getTenantByInviteCode(manualCode);
+        if (refShop && refShop.slug !== desiredSlug) {
+          referredByTenantSlug = refShop.slug;
+          partnerCode = "";
+        } else {
+          // Mesmo se parceiro ainda não foi encontrado, guarda como partnerCode se não bateu com convite
+          partnerCode = manualCode;
+        }
+      }
+    }
+
+    if (!partnerCode && !referredByTenantSlug && inviteCode) {
       const refTenant = await getTenantByInviteCode(inviteCode);
       if (refTenant && refTenant.slug !== desiredSlug) {
         referredByTenantSlug = refTenant.slug;
