@@ -12,9 +12,20 @@ export interface ChangelogEntry {
   items: ChangelogItem[];
 }
 
-export const APP_VERSION = "1.6.0";
+export const APP_VERSION = "1.6.1";
 
 export const CHANGELOG: ChangelogEntry[] = [
+  {
+    version: "1.6.1",
+    date: "22/12/2026",
+    title: "Ícones Temáticos na Loja de Templates",
+    items: [
+      {
+        type: "improvement",
+        text: "Substituído o ícone genérico da Loja de Templates por ícones próprios para cada estilo (Coroa no Royal Gold, Tesoura no Classic Dark, Chama no Urban Street e Layout no Minimal Studio).",
+      },
+    ],
+  },
   {
     version: "1.6.0",
     date: "22/12/2026",

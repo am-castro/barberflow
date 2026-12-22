@@ -8,13 +8,16 @@ import {
   Check,
   CheckCircle2,
   Copy,
+  Crown,
   ExternalLink,
   Eye,
+  Flame,
+  LayoutTemplate,
   Loader2,
   Palette,
   QrCode,
+  Scissors,
   ShoppingBag,
-  Sparkles,
   X,
 } from "lucide-react";
 import { formatPriceBRL, SAAS_INFO } from "@/config/barbershop";
@@ -445,10 +448,27 @@ export function AdminTemplateStoreSection({
                       borderColor: `${tpl.previewAccent}80`,
                     }}
                   >
-                    <Sparkles
-                      className="w-4 h-4"
-                      style={{ color: tpl.previewAccent }}
-                    />
+                    {tpl.id === "royal-gold" ? (
+                      <Crown
+                        className="w-4 h-4"
+                        style={{ color: tpl.previewAccent }}
+                      />
+                    ) : tpl.id === "urban-street" ? (
+                      <Flame
+                        className="w-4 h-4"
+                        style={{ color: tpl.previewAccent }}
+                      />
+                    ) : tpl.id === "minimal-studio" ? (
+                      <LayoutTemplate
+                        className="w-4 h-4"
+                        style={{ color: tpl.previewAccent }}
+                      />
+                    ) : (
+                      <Scissors
+                        className="w-4 h-4"
+                        style={{ color: tpl.previewAccent }}
+                      />
+                    )}
                   </div>
                 </div>
               </div>
