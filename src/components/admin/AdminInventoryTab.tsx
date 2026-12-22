@@ -421,9 +421,9 @@ export function AdminInventoryTab({
         </div>
       ) : subTab === "products" ? (
         <div className="space-y-4 animate-fade-in-up">
-          {/* KPIs Estoque (mobile 2x2) */}
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-            <div className="rounded-2xl border border-zinc-800 bg-zinc-950 p-3">
+          {/* KPIs Estoque (2x2 mobile, 4 colunas desktop) */}
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+            <div className="rounded-2xl border border-zinc-800/80 bg-zinc-950 p-3.5">
               <p className="text-[10px] uppercase tracking-wider text-zinc-400 font-semibold">
                 Em Estoque
               </p>
@@ -432,7 +432,7 @@ export function AdminInventoryTab({
                 <span className="text-xs font-sans text-zinc-500">un.</span>
               </p>
             </div>
-            <div className="rounded-2xl border border-zinc-800 bg-zinc-950 p-3">
+            <div className="rounded-2xl border border-zinc-800/80 bg-zinc-950 p-3.5">
               <p className="text-[10px] uppercase tracking-wider text-zinc-400 font-semibold">
                 Custo Estoque
               </p>
@@ -440,26 +440,20 @@ export function AdminInventoryTab({
                 {formatPriceBRL(stockSummary.totalCostValueCents)}
               </p>
             </div>
-            <div className="rounded-2xl border border-emerald-500/30 bg-zinc-950 p-3">
-              <p className="text-[10px] uppercase tracking-wider text-emerald-400 font-semibold">
+            <div className="rounded-2xl border border-zinc-800/80 bg-zinc-950 p-3.5">
+              <p className="text-[10px] uppercase tracking-wider text-zinc-400 font-semibold">
                 Potencial Venda
               </p>
               <p className="font-display text-xl text-emerald-400 mt-0.5">
                 {formatPriceBRL(stockSummary.totalPotentialSaleCents)}
               </p>
             </div>
-            <div
-              className={`rounded-2xl border p-3 ${
-                stockSummary.lowStockCount > 0
-                  ? "border-amber-500/40 bg-amber-500/10"
-                  : "border-zinc-800 bg-zinc-950"
-              }`}
-            >
-              <p className="text-[10px] uppercase tracking-wider text-amber-400 font-semibold flex items-center gap-1">
-                <AlertTriangle className="w-3 h-3" />
+            <div className="rounded-2xl border border-zinc-800/80 bg-zinc-950 p-3.5">
+              <p className="text-[10px] uppercase tracking-wider text-zinc-400 font-semibold flex items-center gap-1">
+                <AlertTriangle className={`w-3 h-3 ${stockSummary.lowStockCount > 0 ? "text-amber-400" : "text-zinc-500"}`} />
                 Estoque Baixo
               </p>
-              <p className="font-display text-2xl text-amber-400 mt-0.5">
+              <p className={`font-display text-2xl mt-0.5 ${stockSummary.lowStockCount > 0 ? "text-amber-400" : "text-white"}`}>
                 {stockSummary.lowStockCount}
               </p>
             </div>
@@ -491,7 +485,7 @@ export function AdminInventoryTab({
               <p>Cadastre pomadas, óleos, balms ou shampoos para controlar lucro e estoque.</p>
             </div>
           ) : (
-            <div className="space-y-3">
+            <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3">
               {products.map((p) => {
                 const unitProfit = p.saleCents - p.costCents;
                 const marginPct =
@@ -502,9 +496,7 @@ export function AdminInventoryTab({
                 return (
                   <div
                     key={p.id}
-                    className={`rounded-2xl border bg-zinc-950 p-4 space-y-3 ${
-                      isLow ? "border-amber-500/45" : "border-zinc-800"
-                    }`}
+                    className="rounded-2xl border border-zinc-800/80 bg-zinc-950 p-4 space-y-3 hover:border-zinc-700 transition"
                   >
                     <div className="flex items-start justify-between gap-2">
                       <div className="min-w-0">

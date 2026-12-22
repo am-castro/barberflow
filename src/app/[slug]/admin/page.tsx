@@ -522,12 +522,13 @@ function TenantAdminContent() {
   ];
 
   return (
-    <div className="min-h-screen bg-[#0a0a0b] text-zinc-100 pb-24">
-      {/* Topbar PWA */}
-      <header className="sticky top-0 z-30 border-b border-zinc-800/80 bg-zinc-950/90 backdrop-blur-md">
-        <div className="max-w-4xl mx-auto px-4 h-15 py-2.5 flex items-center justify-between gap-2">
-          <div className="flex items-center gap-2.5 min-w-0">
-            <div className="w-9 h-9 rounded-xl overflow-hidden border border-orange-500/35 bg-zinc-900 flex items-center justify-center shrink-0">
+    <div className="min-h-screen bg-[#09090b] text-zinc-100 pb-24 lg:pb-10 lg:flex">
+      {/* Desktop Sidebar (lg+) */}
+      {!isBillingLocked && (
+        <aside className="hidden lg:flex lg:flex-col lg:w-64 lg:shrink-0 lg:sticky lg:top-0 lg:h-screen border-r border-zinc-800/80 bg-zinc-950/95">
+          {/* Brand */}
+          <div className="px-5 py-5 border-b border-zinc-800/70 flex items-center gap-3">
+            <div className="w-10 h-10 rounded-xl overflow-hidden border border-zinc-800 bg-zinc-900 flex items-center justify-center shrink-0">
               {tenant.logoUrl ? (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img
@@ -543,8 +544,141 @@ function TenantAdminContent() {
               <p className="font-display text-base uppercase tracking-wide text-white leading-tight truncate">
                 {tenant.name}
               </p>
-              <p className="text-[10px] text-zinc-400 truncate">
-                {firebaseUser?.email ?? "Modo Demonstração Livre"}
+              <p className="text-[11px] text-zinc-500 truncate">
+                {firebaseUser?.email ?? "Modo Demonstração"}
+              </p>
+            </div>
+          </div>
+
+          {/* Primary Nav */}
+          <nav className="flex-1 overflow-y-auto px-3 py-4 space-y-1">
+            <p className="px-3 pb-1.5 text-[10px] font-bold uppercase tracking-widest text-zinc-500">
+              Gestão
+            </p>
+            {tabs.map((tab) => {
+              const Icon = tab.icon;
+              const active = activeTab === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() => handleSelectTab(tab.id)}
+                  className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-semibold transition cursor-pointer ${
+                    active
+                      ? "bg-orange-500/12 text-orange-400 border border-orange-500/25"
+                      : "text-zinc-400 hover:text-zinc-100 hover:bg-zinc-900/70 border border-transparent"
+                  }`}
+                >
+                  <Icon className="w-4 h-4 shrink-0" />
+                  <span className="truncate">{tab.label}</span>
+                </button>
+              );
+            })}
+
+            <div className="pt-4 mt-4 border-t border-zinc-800/70 space-y-1">
+              <p className="px-3 pb-1.5 text-[10px] font-bold uppercase tracking-widest text-zinc-500">
+                Conta &amp; Ajuda
+              </p>
+              {!isDemoTenant && (
+                <button
+                  type="button"
+                  onClick={() => handleSelectTab("billing")}
+                  className={`w-full flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl text-xs font-semibold transition cursor-pointer ${
+                    activeTab === "billing"
+                      ? "bg-orange-500/12 text-orange-400 border border-orange-500/25"
+                      : "text-zinc-400 hover:text-zinc-100 hover:bg-zinc-900/70 border border-transparent"
+                  }`}
+                >
+                  <span className="flex items-center gap-3 truncate">
+                    <CreditCard className="w-4 h-4 shrink-0" />
+                    Assinatura
+                  </span>
+                  {billing?.isInTrial && (
+                    <span className="text-[10px] font-bold text-zinc-400 bg-zinc-900 border border-zinc-800 px-1.5 py-0.5 rounded-md">
+                      {billing.trialDaysLeft}d
+                    </span>
+                  )}
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => handleSelectTab("tickets")}
+                className={`w-full flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl text-xs font-semibold transition cursor-pointer ${
+                  activeTab === "tickets"
+                    ? "bg-orange-500/12 text-orange-400 border border-orange-500/25"
+                    : "text-zinc-400 hover:text-zinc-100 hover:bg-zinc-900/70 border border-transparent"
+                }`}
+              >
+                <span className="flex items-center gap-3 truncate">
+                  <LifeBuoy className="w-4 h-4 shrink-0" />
+                  Suporte
+                </span>
+                {unreadTicketsCount > 0 && (
+                  <span className="min-w-[18px] h-[18px] px-1 rounded-full bg-orange-500 text-zinc-950 text-[10px] font-extrabold inline-flex items-center justify-center">
+                    {unreadTicketsCount}
+                  </span>
+                )}
+              </button>
+              {isSuperAdmin && (
+                <Link
+                  href="/master"
+                  className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-semibold text-zinc-400 hover:text-orange-400 hover:bg-zinc-900/70 transition"
+                >
+                  <ShieldCheck className="w-4 h-4 shrink-0" />
+                  Painel Master
+                </Link>
+              )}
+            </div>
+          </nav>
+
+          {/* Footer Utilities */}
+          <div className="p-3 border-t border-zinc-800/70 flex items-center justify-between gap-2">
+            <Link
+              href={`/${tenant.slug}`}
+              target="_blank"
+              className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-xl border border-zinc-800 bg-zinc-900/70 px-3 py-2 text-[11px] font-semibold text-zinc-300 hover:text-white hover:border-zinc-700 transition"
+            >
+              <ExternalLink className="w-3.5 h-3.5" />
+              Ver Site
+            </Link>
+            <ThemeToggle className="w-8 h-8" />
+            {firebaseUser && (
+              <button
+                type="button"
+                onClick={handleLogout}
+                title="Sair"
+                className="p-2 rounded-xl border border-zinc-800 bg-zinc-900/70 text-zinc-400 hover:text-rose-400 transition cursor-pointer"
+              >
+                <LogOut className="w-4 h-4" />
+              </button>
+            )}
+          </div>
+        </aside>
+      )}
+
+      <div className="flex-1 min-w-0 flex flex-col">
+      {/* Topbar Mobile (oculta no desktop quando sidebar está ativa) */}
+      <header className={`sticky top-0 z-30 border-b border-zinc-800/80 bg-zinc-950/90 backdrop-blur-md ${!isBillingLocked ? "lg:hidden" : ""}`}>
+        <div className="max-w-7xl mx-auto px-4 h-15 py-2.5 flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <div className="w-9 h-9 rounded-xl overflow-hidden border border-zinc-800 bg-zinc-900 flex items-center justify-center shrink-0">
+              {tenant.logoUrl ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  src={tenant.logoUrl}
+                  alt={tenant.name}
+                  className="w-full h-full object-cover"
+                />
+              ) : (
+                <Scissors className="w-4 h-4 text-orange-400" />
+              )}
+            </div>
+            <div className="min-w-0">
+              <p className="font-display text-base uppercase tracking-wide text-white leading-tight truncate">
+                {tenant.name}
+              </p>
+              <p className="text-[10px] text-zinc-500 truncate">
+                {firebaseUser?.email ?? "Modo Demonstração"}
               </p>
             </div>
           </div>
@@ -556,12 +690,10 @@ function TenantAdminContent() {
                 onClick={() => handleSelectTab("billing")}
                 className={`inline-flex items-center gap-1 rounded-xl border px-2.5 py-1.5 text-[11px] font-bold transition cursor-pointer ${
                   isBillingLocked
-                    ? "border-red-500 bg-red-500 text-white animate-pulse"
+                    ? "border-rose-500 bg-rose-500 text-white"
                     : activeTab === "billing"
                       ? "border-orange-500 bg-orange-500 text-zinc-950"
-                      : billing?.isInTrial
-                        ? "border-sky-500/40 bg-sky-500/15 text-sky-300 hover:bg-sky-500 hover:text-zinc-950"
-                        : "border-zinc-800 bg-zinc-900 text-zinc-300 hover:border-orange-500/50 hover:text-orange-300"
+                      : "border-zinc-800 bg-zinc-900 text-zinc-300 hover:text-white"
                 }`}
                 title="Assinatura e Pagamento"
               >
@@ -581,16 +713,14 @@ function TenantAdminContent() {
               className={`relative inline-flex items-center gap-1 rounded-xl border px-2.5 py-1.5 text-[11px] font-bold transition cursor-pointer ${
                 activeTab === "tickets"
                   ? "border-orange-500 bg-orange-500 text-zinc-950"
-                  : unreadTicketsCount > 0
-                    ? "border-emerald-500/60 bg-emerald-500/15 text-emerald-300 hover:bg-emerald-500 hover:text-zinc-950"
-                    : "border-zinc-800 bg-zinc-900 text-zinc-300 hover:border-orange-500/50 hover:text-orange-300"
+                  : "border-zinc-800 bg-zinc-900 text-zinc-300 hover:text-white"
               }`}
               title="Suporte & Tickets"
             >
               <LifeBuoy className="w-3.5 h-3.5" />
               <span className="hidden xs:inline sm:inline">Suporte</span>
               {unreadTicketsCount > 0 && (
-                <span className="ml-0.5 min-w-[18px] h-[18px] px-1 rounded-full bg-red-500 text-white text-[10px] font-extrabold inline-flex items-center justify-center animate-pulse">
+                <span className="ml-0.5 min-w-[18px] h-[18px] px-1 rounded-full bg-orange-500 text-zinc-950 text-[10px] font-extrabold inline-flex items-center justify-center">
                   {unreadTicketsCount}
                 </span>
               )}
@@ -599,7 +729,7 @@ function TenantAdminContent() {
             {isSuperAdmin && (
               <Link
                 href="/master"
-                className="inline-flex items-center gap-1 rounded-xl border border-orange-500/40 bg-orange-500/15 px-2.5 py-1.5 text-[11px] font-bold text-orange-300 hover:bg-orange-500 hover:text-zinc-950 transition"
+                className="inline-flex items-center gap-1 rounded-xl border border-zinc-800 bg-zinc-900 px-2.5 py-1.5 text-[11px] font-bold text-zinc-300 hover:text-orange-400 transition"
               >
                 <ShieldCheck className="w-3.5 h-3.5" />
                 Master
@@ -609,7 +739,7 @@ function TenantAdminContent() {
               href={`/${tenant.slug}`}
               target="_blank"
               title="Abrir site público"
-              className="p-2 rounded-xl border border-zinc-800 bg-zinc-900 text-zinc-400 hover:text-orange-400 transition"
+              className="p-2 rounded-xl border border-zinc-800 bg-zinc-900 text-zinc-400 hover:text-white transition"
             >
               <ExternalLink className="w-4 h-4" />
             </Link>
@@ -618,7 +748,7 @@ function TenantAdminContent() {
                 type="button"
                 onClick={handleLogout}
                 title="Sair"
-                className="p-2 rounded-xl border border-zinc-800 bg-zinc-900 text-zinc-400 hover:text-red-400 transition cursor-pointer"
+                className="p-2 rounded-xl border border-zinc-800 bg-zinc-900 text-zinc-400 hover:text-rose-400 transition cursor-pointer"
               >
                 <LogOut className="w-4 h-4" />
               </button>
@@ -627,13 +757,13 @@ function TenantAdminContent() {
         </div>
       </header>
 
-      {/* Faixa de aviso Modo Demonstração (Somente Visualização) */}
+      {/* Faixa discreta de Modo Demonstração */}
       {isDemoTenant && !isSuperAdmin && (
-        <div className="bg-sky-500/12 border-b border-sky-500/30">
-          <div className="max-w-4xl mx-auto px-4 py-2 flex items-center gap-2 text-xs text-sky-300">
-            <ShieldCheck className="w-4 h-4 shrink-0 text-sky-400" />
+        <div className="bg-zinc-950 border-b border-zinc-800/80">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-2 flex items-center gap-2 text-xs text-zinc-400">
+            <span className="w-2 h-2 rounded-full bg-orange-500 shrink-0" />
             <span>
-              <strong>Modo Demonstração (Dados Simulados):</strong> explore todos os painéis, gráficos e relatórios livremente. Por segurança, alterações não são gravadas no banco.
+              <strong className="text-zinc-200">Modo Demonstração:</strong> explore todos os painéis livremente. Alterações não são gravadas no banco.
             </span>
           </div>
         </div>
@@ -641,9 +771,9 @@ function TenantAdminContent() {
 
       {/* Faixa de bloqueio por assinatura vencida / fim do teste de 30 dias */}
       {isBillingLocked && (
-        <div className="bg-red-500/15 border-b border-red-500/40">
-          <div className="max-w-4xl mx-auto px-4 py-2.5 flex items-center gap-2 text-xs text-red-200 font-semibold">
-            <Lock className="w-4 h-4 shrink-0 text-red-400" />
+        <div className="bg-rose-500/10 border-b border-rose-500/30">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-2.5 flex items-center gap-2 text-xs text-rose-200 font-semibold">
+            <Lock className="w-4 h-4 shrink-0 text-rose-400" />
             <span>
               Sistema temporariamente bloqueado — efetue o pagamento abaixo via
               Pix ou Cartão para liberar imediatamente todo o painel e o site da
@@ -653,25 +783,25 @@ function TenantAdminContent() {
         </div>
       )}
 
-      {/* Notificação de ticket respondido pelo suporte */}
+      {/* Notificação discreta de ticket respondido */}
       {unreadTicketsCount > 0 && activeTab !== "tickets" && (
-        <div className="bg-emerald-500/15 border-b border-emerald-500/40">
-          <div className="max-w-4xl mx-auto px-4 py-2 flex flex-wrap items-center justify-between gap-2 text-xs">
-            <span className="text-emerald-300 font-semibold flex items-center gap-1.5">
-              <LifeBuoy className="w-3.5 h-3.5 shrink-0" />
+        <div className="bg-zinc-950 border-b border-zinc-800/80">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-2 flex flex-wrap items-center justify-between gap-2 text-xs">
+            <span className="text-zinc-300 flex items-center gap-2">
+              <span className="w-2 h-2 rounded-full bg-emerald-400 shrink-0" />
               Você tem{" "}
-              <strong>
+              <strong className="text-white">
                 {unreadTicketsCount}{" "}
                 {unreadTicketsCount === 1
                   ? "ticket respondido"
                   : "tickets respondidos"}
               </strong>{" "}
-              pelo suporte aguardando visualização!
+              pelo suporte.
             </span>
             <button
               type="button"
               onClick={() => handleSelectTab("tickets")}
-              className="text-[11px] font-extrabold uppercase tracking-wider text-emerald-300 underline cursor-pointer shrink-0"
+              className="text-[11px] font-bold text-orange-400 hover:text-orange-300 cursor-pointer shrink-0"
             >
               Ver Ticket →
             </button>
@@ -679,58 +809,55 @@ function TenantAdminContent() {
         </div>
       )}
 
-      {/* Faixa compacta no topo com tempo restante + Estender Tempo */}
+      {/* Faixa neutra e compacta no topo com tempo restante + Estender Tempo */}
       {!isBillingLocked && !isDemoTenant && billing && (
-        <div
-          className={`border-b ${
-            billing.isInTrial
-              ? "bg-sky-500/10 border-sky-500/30"
-              : (billing.daysUntilDue ?? 30) <= 5
-                ? "bg-amber-500/12 border-amber-500/35"
-                : "bg-emerald-500/10 border-emerald-500/25"
-          }`}
-        >
-          <div className="max-w-4xl mx-auto px-4 py-2 flex flex-wrap items-center justify-between gap-2 text-xs">
-            <span
-              className={`font-semibold ${
-                billing.isInTrial
-                  ? "text-sky-300"
-                  : (billing.daysUntilDue ?? 30) <= 5
-                    ? "text-amber-300"
-                    : "text-emerald-300"
-              }`}
-            >
+        <div className="bg-zinc-950/80 border-b border-zinc-800/70">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-2 flex flex-wrap items-center justify-between gap-2 text-xs">
+            <span className="text-zinc-400 flex items-center gap-2">
+              <span
+                className={`w-2 h-2 rounded-full shrink-0 ${
+                  billing.isInTrial
+                    ? "bg-orange-400"
+                    : (billing.daysUntilDue ?? 30) <= 5
+                      ? "bg-amber-400"
+                      : "bg-emerald-400"
+                }`}
+              />
               {billing.isInTrial ? (
                 <>
-                  Licença de Teste: restam{" "}
-                  <strong>
+                  Licença de Teste:{" "}
+                  <strong className="text-zinc-200">
                     {billing.trialDaysLeft}{" "}
-                    {billing.trialDaysLeft === 1 ? "dia" : "dias"}
+                    {billing.trialDaysLeft === 1 ? "dia restante" : "dias restantes"}
                   </strong>{" "}
-                  (até {billing.trialEndsAt.split("-").reverse().join("/")})
+                  <span className="hidden sm:inline text-zinc-500">
+                    (até {billing.trialEndsAt.split("-").reverse().join("/")})
+                  </span>
                 </>
               ) : (
                 <>
-                  Assinatura Ativa: restam{" "}
-                  <strong>
+                  Assinatura Ativa:{" "}
+                  <strong className="text-zinc-200">
                     {Math.max(0, billing.daysUntilDue ?? 0)}{" "}
-                    {(billing.daysUntilDue ?? 0) === 1 ? "dia" : "dias"}
+                    {(billing.daysUntilDue ?? 0) === 1 ? "dia restante" : "dias restantes"}
                   </strong>{" "}
-                  (vence em{" "}
-                  {(billing.nextDueDate || billing.trialEndsAt)
-                    .split("-")
-                    .reverse()
-                    .join("/")}
-                  )
+                  <span className="hidden sm:inline text-zinc-500">
+                    (vence em{" "}
+                    {(billing.nextDueDate || billing.trialEndsAt)
+                      .split("-")
+                      .reverse()
+                      .join("/")}
+                    )
+                  </span>
                 </>
               )}
             </span>
             <button
               type="button"
               onClick={() => setActiveTab("billing")}
-              className="text-[11px] font-extrabold uppercase tracking-wider text-orange-400 hover:text-orange-300 underline cursor-pointer shrink-0"
+              className="text-[11px] font-bold text-orange-400 hover:text-orange-300 cursor-pointer shrink-0"
             >
-              Estender Tempo
+              Estender Tempo →
             </button>
           </div>
         </div>
@@ -738,17 +865,17 @@ function TenantAdminContent() {
 
       {/* Faixa de lembrete se mensalidade vencida */}
       {isOverdue && tenant.nextDueDate && (
-        <div className="bg-amber-500/15 border-b border-amber-500/35">
-          <div className="max-w-4xl mx-auto px-4 py-2 flex flex-wrap items-center justify-between gap-2 text-xs">
-            <span className="text-amber-300 font-semibold flex items-center gap-1.5">
+        <div className="bg-rose-500/10 border-b border-rose-500/25">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-2 flex flex-wrap items-center justify-between gap-2 text-xs">
+            <span className="text-rose-300 font-medium flex items-center gap-1.5">
               <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
-              Lembrete de pagamento: mensalidade vencida em{" "}
+              Mensalidade vencida em{" "}
               {tenant.nextDueDate.split("-").reverse().join("/")}.
             </span>
             <button
               type="button"
               onClick={() => setOverdueModalOpen(true)}
-              className="text-[11px] font-bold text-amber-300 underline cursor-pointer"
+              className="text-[11px] font-bold text-rose-300 underline cursor-pointer"
             >
               Ver detalhes
             </button>
@@ -886,19 +1013,8 @@ function TenantAdminContent() {
         </div>
       )}
 
-      {/* Banner discreto no Modo Demo */}
-      {isDemoTenant && !firebaseUser && (
-        <div className="bg-orange-500/15 border-b border-orange-500/30">
-          <div className="max-w-4xl mx-auto px-4 py-2 flex flex-wrap items-center justify-between gap-2 text-xs">
-            <span className="text-orange-300 font-semibold">
-              Demonstração aberta — explore o painel livremente (sem precisar de login).
-            </span>
-          </div>
-        </div>
-      )}
-
       {/* Conteúdo */}
-      <main className="max-w-4xl mx-auto px-4 pt-5">
+      <main className="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-5 lg:pt-7 flex-1">
         {((isBillingLocked && activeTab !== "tickets") ||
           activeTab === "billing") && (
           <AdminBillingTab
@@ -975,9 +1091,9 @@ function TenantAdminContent() {
         onAcknowledge={handleAcknowledgeWhatsNew}
       />
 
-      {/* Bottom Tab Bar PWA — oculta quando bloqueado por pagamento */}
+      {/* Bottom Tab Bar PWA — apenas mobile/tablet (no desktop usa a Sidebar lateral) */}
       {!isBillingLocked && (
-        <nav className="fixed bottom-0 inset-x-0 z-30 border-t border-zinc-800/90 bg-zinc-950/95 backdrop-blur-md">
+        <nav className="lg:hidden fixed bottom-0 inset-x-0 z-30 border-t border-zinc-800/90 bg-zinc-950/95 backdrop-blur-md">
           <div className="max-w-4xl mx-auto grid grid-cols-6 gap-0.5 px-1 py-2">
             {tabs.map((tab) => {
               const Icon = tab.icon;
@@ -1003,6 +1119,7 @@ function TenantAdminContent() {
           </div>
         </nav>
       )}
+      </div>
     </div>
   );
 }
