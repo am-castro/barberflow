@@ -12,9 +12,20 @@ export interface ChangelogEntry {
   items: ChangelogItem[];
 }
 
-export const APP_VERSION = "1.15.0";
+export const APP_VERSION = "1.15.1";
 
 export const CHANGELOG: ChangelogEntry[] = [
+  {
+    version: "1.15.1",
+    date: "21/12/2026",
+    title: "Faixa Compacta de Licença no Topo do Painel",
+    items: [
+      {
+        type: "fix",
+        text: "Removido o card duplicado de licença no Painel e mantida apenas a linha compacta no topo com dias restantes e link 'Estender Tempo' (melhor visualização no mobile).",
+      },
+    ],
+  },
   {
     version: "1.15.0",
     date: "21/12/2026",

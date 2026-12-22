@@ -591,25 +591,58 @@ function TenantAdminContent() {
         </div>
       )}
 
-      {/* Faixa informativa de licença de teste de 30 dias */}
-      {!isBillingLocked && !isDemoTenant && billing?.isInTrial && (
-        <div className="bg-sky-500/10 border-b border-sky-500/30">
+      {/* Faixa compacta no topo com tempo restante + Estender Tempo */}
+      {!isBillingLocked && !isDemoTenant && billing && (
+        <div
+          className={`border-b ${
+            billing.isInTrial
+              ? "bg-sky-500/10 border-sky-500/30"
+              : (billing.daysUntilDue ?? 30) <= 5
+                ? "bg-amber-500/12 border-amber-500/35"
+                : "bg-emerald-500/10 border-emerald-500/25"
+          }`}
+        >
           <div className="max-w-4xl mx-auto px-4 py-2 flex flex-wrap items-center justify-between gap-2 text-xs">
-            <span className="text-sky-300 font-semibold">
-              Licença de Teste Gratuita: restam{" "}
-              <strong>
-                {billing.trialDaysLeft}{" "}
-                {billing.trialDaysLeft === 1 ? "dia" : "dias"}
-              </strong>{" "}
-              de uso livre (até{" "}
-              {billing.trialEndsAt.split("-").reverse().join("/")}).
+            <span
+              className={`font-semibold ${
+                billing.isInTrial
+                  ? "text-sky-300"
+                  : (billing.daysUntilDue ?? 30) <= 5
+                    ? "text-amber-300"
+                    : "text-emerald-300"
+              }`}
+            >
+              {billing.isInTrial ? (
+                <>
+                  Licença de Teste: restam{" "}
+                  <strong>
+                    {billing.trialDaysLeft}{" "}
+                    {billing.trialDaysLeft === 1 ? "dia" : "dias"}
+                  </strong>{" "}
+                  (até {billing.trialEndsAt.split("-").reverse().join("/")})
+                </>
+              ) : (
+                <>
+                  Assinatura Ativa: restam{" "}
+                  <strong>
+                    {Math.max(0, billing.daysUntilDue ?? 0)}{" "}
+                    {(billing.daysUntilDue ?? 0) === 1 ? "dia" : "dias"}
+                  </strong>{" "}
+                  (vence em{" "}
+                  {(billing.nextDueDate || billing.trialEndsAt)
+                    .split("-")
+                    .reverse()
+                    .join("/")}
+                  )
+                </>
+              )}
             </span>
             <button
               type="button"
               onClick={() => setActiveTab("billing")}
-              className="text-[11px] font-bold text-sky-300 underline cursor-pointer"
+              className="text-[11px] font-extrabold uppercase tracking-wider text-orange-400 hover:text-orange-300 underline cursor-pointer shrink-0"
             >
-              Ativar Assinatura
+              Estender Tempo
             </button>
           </div>
         </div>
