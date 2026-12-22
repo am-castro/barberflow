@@ -9,6 +9,7 @@ import {
 } from "@/lib/settings-store";
 import {
   getTenant,
+  getTenantByInviteCode,
   isValidTenantSlug,
   listTenants,
   sanitizeSlug,
@@ -69,6 +70,8 @@ export async function POST(request: NextRequest) {
       saturdayClose?: string;
       plan?: string;
       acceptedTerms?: boolean;
+      referredByPartnerCode?: string;
+      referredByInviteCode?: string;
     };
 
     if (!body.acceptedTerms) {
@@ -133,6 +136,23 @@ export async function POST(request: NextRequest) {
     const todayIso = getFortalezaNow().dateStr;
     const trialEndsAt = addDaysIso(todayIso, 30);
 
+    const partnerCode = String(body.referredByPartnerCode ?? "")
+      .trim()
+      .toUpperCase()
+      .replace(/[^A-Z0-9_-]/g, "");
+    const inviteCode = String(body.referredByInviteCode ?? "")
+      .trim()
+      .toUpperCase()
+      .replace(/[^A-Z0-9_-]/g, "");
+
+    let referredByTenantSlug: string | undefined;
+    if (!partnerCode && inviteCode) {
+      const refTenant = await getTenantByInviteCode(inviteCode);
+      if (refTenant && refTenant.slug !== desiredSlug) {
+        referredByTenantSlug = refTenant.slug;
+      }
+    }
+
     const tenant = await upsertTenant({
       slug: desiredSlug,
       name,
@@ -146,6 +166,8 @@ export async function POST(request: NextRequest) {
       adminEmails: [user.email],
       trialEndsAt,
       nextDueDate: trialEndsAt,
+      ...(partnerCode ? { referredByPartnerCode: partnerCode } : {}),
+      ...(referredByTenantSlug ? { referredByTenantSlug } : {}),
     });
 
     const defaults = getDefaultScheduleSettings();

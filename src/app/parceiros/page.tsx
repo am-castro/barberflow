@@ -32,6 +32,7 @@ export default function PartnersPage() {
   const [registeredPartner, setRegisteredPartner] =
     useState<PartnerRecord | null>(null);
   const [copiedCode, setCopiedCode] = useState(false);
+  const [copiedLink, setCopiedLink] = useState(false);
 
   // Indicação
   const [refCode, setRefCode] = useState("");
@@ -116,6 +117,21 @@ export default function PartnersPage() {
     navigator.clipboard?.writeText(code).catch(() => {});
     setCopiedCode(true);
     setTimeout(() => setCopiedCode(false), 2000);
+  }
+
+  function buildPartnerShareUrl(code: string): string {
+    const clean = code.trim().toUpperCase();
+    const origin =
+      typeof window !== "undefined"
+        ? window.location.origin
+        : "https://navalhete.vercel.app";
+    return `${origin}/?partner=${encodeURIComponent(clean)}`;
+  }
+
+  function handleCopyPartnerLink(code: string) {
+    navigator.clipboard?.writeText(buildPartnerShareUrl(code)).catch(() => {});
+    setCopiedLink(true);
+    setTimeout(() => setCopiedLink(false), 2500);
   }
 
   return (
@@ -284,6 +300,38 @@ export default function PartnersPage() {
                       <Copy className="w-4 h-4" />
                     )}
                   </button>
+                </div>
+
+                {/* Link exclusivo ?partner=CODIGO */}
+                <div className="rounded-2xl border border-emerald-500/35 bg-emerald-500/10 p-4 space-y-2.5 text-left">
+                  <p className="text-[11px] font-extrabold uppercase tracking-wider text-emerald-300">
+                    Seu Link Automático de Parceiro
+                  </p>
+                  <p className="text-xs text-zinc-300">
+                    Envie este link para barbearias. Quando qualquer barbearia se cadastrar por ele e pagar a 1ª mensalidade, sua comissão é registrada automaticamente!
+                  </p>
+                  <div className="flex flex-col sm:flex-row gap-2">
+                    <input
+                      type="text"
+                      readOnly
+                      value={buildPartnerShareUrl(registeredPartner.referralCode)}
+                      className="flex-1 rounded-xl border border-zinc-800 bg-zinc-950 px-3 py-2 text-xs font-mono text-emerald-300"
+                    />
+                    <button
+                      type="button"
+                      onClick={() =>
+                        handleCopyPartnerLink(registeredPartner.referralCode)
+                      }
+                      className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-emerald-500 px-4 py-2 text-xs font-extrabold text-zinc-950 hover:bg-emerald-400 cursor-pointer shrink-0"
+                    >
+                      {copiedLink ? (
+                        <Check className="w-3.5 h-3.5" />
+                      ) : (
+                        <Copy className="w-3.5 h-3.5" />
+                      )}
+                      {copiedLink ? "Link Copiado!" : "Copiar Link"}
+                    </button>
+                  </div>
                 </div>
 
                 <div className="flex flex-wrap items-center justify-center gap-3 pt-2">

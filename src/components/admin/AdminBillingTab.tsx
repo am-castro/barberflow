@@ -56,6 +56,8 @@ interface BillingResponse {
     mpPreapprovalStatus: string | null;
     refundStatus: "none" | "requested" | "refunded";
     refundRequestedAt: string | null;
+    inviteCode?: string | null;
+    referralRewardsCount?: number;
   };
 }
 
@@ -92,6 +94,7 @@ export function AdminBillingTab({
   const [payerEmail, setPayerEmail] = useState(userEmail ?? "");
   const [activePix, setActivePix] = useState<ActivePixState | null>(null);
   const [copiedPix, setCopiedPix] = useState(false);
+  const [copiedInvite, setCopiedInvite] = useState(false);
 
   const [generatingPix, setGeneratingPix] = useState(false);
   const [checkingPix, setCheckingPix] = useState(false);
@@ -836,6 +839,86 @@ export function AdminBillingTab({
                 Fechar
               </button>
             </div>
+          </div>
+        </div>
+      )}
+
+      {/* Indique uma Barbearia e Ganhe 1 Mês Grátis */}
+      {tenant.inviteCode && (
+        <div className="rounded-3xl border border-orange-500/35 bg-gradient-to-br from-orange-500/10 via-zinc-950 to-zinc-950 p-5 space-y-3.5">
+          <div className="flex flex-wrap items-start justify-between gap-2">
+            <div className="space-y-1">
+              <p className="text-[11px] font-extrabold uppercase tracking-widest text-orange-400 flex items-center gap-1.5">
+                <Gift className="w-3.5 h-3.5" />
+                Indique e Ganhe Mensalidade Grátis
+              </p>
+              <h3 className="font-display text-lg sm:text-xl uppercase tracking-wide text-white">
+                Compartilhe seu link e ganhe +30 dias grátis!
+              </h3>
+              <p className="text-xs text-zinc-300 leading-relaxed">
+                Cada barbearia que se cadastrar pelo seu link de convite e pagar
+                a 1ª mensalidade credita automaticamente{" "}
+                <strong className="text-emerald-400">+30 dias grátis</strong> no
+                seu saldo!
+              </p>
+            </div>
+            {(tenant.referralRewardsCount ?? 0) > 0 && (
+              <span className="px-3 py-1 rounded-full bg-emerald-500/15 border border-emerald-500/35 text-emerald-300 text-[11px] font-extrabold shrink-0">
+                {tenant.referralRewardsCount}{" "}
+                {tenant.referralRewardsCount === 1
+                  ? "mês grátis ganho"
+                  : "meses grátis ganhos"}
+              </span>
+            )}
+          </div>
+
+          <div className="flex flex-col sm:flex-row gap-2">
+            <input
+              type="text"
+              readOnly
+              value={`${
+                typeof window !== "undefined"
+                  ? window.location.origin
+                  : "https://navalhete.vercel.app"
+              }/?invite=${tenant.inviteCode}`}
+              className="flex-1 rounded-xl border border-zinc-800 bg-zinc-950 px-3 py-2.5 text-xs font-mono text-orange-300"
+            />
+            <button
+              type="button"
+              onClick={() => {
+                const url = `${
+                  typeof window !== "undefined"
+                    ? window.location.origin
+                    : "https://navalhete.vercel.app"
+                }/?invite=${tenant.inviteCode}`;
+                navigator.clipboard?.writeText(url).catch(() => {});
+                setCopiedInvite(true);
+                setTimeout(() => setCopiedInvite(false), 2500);
+              }}
+              className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-orange-500 px-4 py-2.5 text-xs font-extrabold text-zinc-950 hover:bg-orange-400 transition cursor-pointer shrink-0"
+            >
+              {copiedInvite ? (
+                <Check className="w-4 h-4" />
+              ) : (
+                <Copy className="w-4 h-4" />
+              )}
+              {copiedInvite ? "Link Copiado!" : "Copiar Link"}
+            </button>
+            <a
+              href={`https://wa.me/?text=${encodeURIComponent(
+                `Fala! Estou usando o ${SAAS_INFO.name} na minha barbearia (${barbershopName}) para agendamento e controle de caixa e está top demais. Testa 30 dias grátis pelo meu convite: ${
+                  typeof window !== "undefined"
+                    ? window.location.origin
+                    : "https://navalhete.vercel.app"
+                }/?invite=${tenant.inviteCode}`
+              )}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-[#25D366] px-4 py-2.5 text-xs font-extrabold text-zinc-950 hover:brightness-110 transition shrink-0"
+            >
+              <MessageCircle className="w-4 h-4" />
+              WhatsApp
+            </a>
           </div>
         </div>
       )}

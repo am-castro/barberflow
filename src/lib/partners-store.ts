@@ -304,6 +304,52 @@ export async function updateReferralStatus(input: {
   return cleaned;
 }
 
+export async function recordAutomaticPartnerSale(input: {
+  referralCode: string;
+  barbershopName: string;
+  contactName: string;
+  contactPhone: string;
+  firstMonthValueCents: number;
+  tenantSlug: string;
+}): Promise<PartnerReferralRecord | null> {
+  const code = input.referralCode.trim().toUpperCase();
+  if (!code) return null;
+
+  const partners = await listPartners();
+  const partner = partners.find(
+    (p) => p.active && p.referralCode.toUpperCase() === code
+  );
+  if (!partner) return null;
+
+  const now = new Date().toISOString();
+  const record: PartnerReferralRecord = {
+    id: crypto.randomUUID(),
+    partnerId: partner.id,
+    partnerName: partner.name,
+    referralCode: partner.referralCode,
+    barbershopName: input.barbershopName.trim().slice(0, 100),
+    contactName: (input.contactName || input.barbershopName).trim().slice(0, 90),
+    contactPhone: (input.contactPhone || "Cadastrado no app").trim().slice(0, 30),
+    status: "closed",
+    firstMonthValueCents: Math.max(0, Math.round(input.firstMonthValueCents)),
+    notes: `Venda automática via link ?partner=${partner.referralCode} (barbearia /${input.tenantSlug})`,
+    closedAt: now,
+    createdAt: now,
+    updatedAt: now,
+  };
+
+  const db = getFirestoreDb();
+  if (db) {
+    await setDoc(doc(db, REFERRALS_COL, record.id), record);
+  } else {
+    const all = await readLocal<PartnerReferralRecord>(LOCAL_REFERRALS_PATH);
+    all.push(record);
+    await writeLocal(LOCAL_REFERRALS_PATH, all);
+  }
+
+  return record;
+}
+
 export async function deletePartner(id: string): Promise<void> {
   const db = getFirestoreDb();
   if (db) {

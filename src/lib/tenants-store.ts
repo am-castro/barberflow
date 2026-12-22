@@ -20,6 +20,7 @@ import {
   type LandingTemplateId,
 } from "@/config/templates";
 import { getFirestoreDb } from "@/lib/firebase";
+import { recordAutomaticPartnerSale } from "@/lib/partners-store";
 
 export type TenantPlan = "essencial" | "profissional" | "multi";
 
@@ -60,6 +61,11 @@ export interface TenantRecord {
   mpPayerEmail?: string;
   refundRequestedAt?: string;
   refundStatus?: "none" | "requested" | "refunded";
+  inviteCode?: string;
+  referredByPartnerCode?: string;
+  referredByTenantSlug?: string;
+  referralRewardGranted?: boolean;
+  referralRewardsCount?: number;
   activeTemplateId?: LandingTemplateId;
   ownedTemplateIds?: LandingTemplateId[];
   createdAt: string;
@@ -214,6 +220,26 @@ export async function getTenantByDomain(
   );
 }
 
+export async function getTenantByInviteCode(
+  rawCode: string
+): Promise<TenantRecord | null> {
+  const code = rawCode.trim().toUpperCase();
+  if (!code) return null;
+  const all = await listTenants();
+  return (
+    all.find((t) => (t.inviteCode ?? "").toUpperCase() === code) ?? null
+  );
+}
+
+function generateTenantInviteCode(slug: string): string {
+  const prefix = slug
+    .toUpperCase()
+    .replace(/[^A-Z0-9]/g, "")
+    .slice(0, 4);
+  const rand = crypto.randomBytes(2).toString("hex").toUpperCase();
+  return `NV-${prefix || "SHOP"}${rand}`;
+}
+
 export interface UpsertTenantInput {
   slug: string;
   name: string;
@@ -241,6 +267,11 @@ export interface UpsertTenantInput {
   mpPayerEmail?: string;
   refundRequestedAt?: string;
   refundStatus?: "none" | "requested" | "refunded";
+  inviteCode?: string;
+  referredByPartnerCode?: string;
+  referredByTenantSlug?: string;
+  referralRewardGranted?: boolean;
+  referralRewardsCount?: number;
   activeTemplateId?: LandingTemplateId;
   ownedTemplateIds?: LandingTemplateId[];
 }
@@ -414,6 +445,42 @@ export async function upsertTenant(
       : existing?.refundStatus
         ? { refundStatus: existing.refundStatus }
         : {}),
+    inviteCode:
+      (input.inviteCode ?? existing?.inviteCode ?? "").trim().toUpperCase() ||
+      generateTenantInviteCode(slug),
+    ...(input.referredByPartnerCode !== undefined
+      ? input.referredByPartnerCode.trim()
+        ? {
+            referredByPartnerCode: input.referredByPartnerCode
+              .trim()
+              .toUpperCase(),
+          }
+        : {}
+      : existing?.referredByPartnerCode
+        ? { referredByPartnerCode: existing.referredByPartnerCode }
+        : {}),
+    ...(input.referredByTenantSlug !== undefined
+      ? input.referredByTenantSlug.trim()
+        ? { referredByTenantSlug: input.referredByTenantSlug.trim() }
+        : {}
+      : existing?.referredByTenantSlug
+        ? { referredByTenantSlug: existing.referredByTenantSlug }
+        : {}),
+    ...(input.referralRewardGranted !== undefined
+      ? { referralRewardGranted: Boolean(input.referralRewardGranted) }
+      : existing?.referralRewardGranted !== undefined
+        ? { referralRewardGranted: existing.referralRewardGranted }
+        : {}),
+    ...(input.referralRewardsCount !== undefined
+      ? {
+          referralRewardsCount: Math.max(
+            0,
+            Math.round(input.referralRewardsCount)
+          ),
+        }
+      : existing?.referralRewardsCount !== undefined
+        ? { referralRewardsCount: existing.referralRewardsCount }
+        : {}),
     activeTemplateId,
     ownedTemplateIds,
     createdAt: existing?.createdAt ?? now,
@@ -560,11 +627,65 @@ export async function recordTenantPayment(
     }
   }
 
+  // Verifica se é o 1º pagamento válido para disparar comissão do parceiro ou mês grátis da barbearia indicadora
+  const hadPaidBefore = (existing.paymentHistory ?? []).some(
+    (p) => p.amountCents > 0
+  );
+  let rewardGrantedNow = Boolean(existing.referralRewardGranted);
+
+  if (amountCents > 0 && !hadPaidBefore && !rewardGrantedNow) {
+    if (existing.referredByPartnerCode) {
+      await recordAutomaticPartnerSale({
+        referralCode: existing.referredByPartnerCode,
+        barbershopName: existing.name,
+        contactName: existing.ownerName || existing.name,
+        contactPhone: existing.adminEmails[0] || "",
+        firstMonthValueCents: amountCents,
+        tenantSlug: existing.slug,
+      }).catch(() => {});
+      rewardGrantedNow = true;
+    } else if (
+      existing.referredByTenantSlug &&
+      existing.referredByTenantSlug !== existing.slug
+    ) {
+      const referrer = await getTenant(existing.referredByTenantSlug);
+      if (referrer) {
+        const todayIso = now.toISOString().slice(0, 10);
+        const refBase =
+          referrer.nextDueDate && referrer.nextDueDate >= todayIso
+            ? referrer.nextDueDate
+            : todayIso;
+        const refDate = new Date(`${refBase}T12:00:00Z`);
+        refDate.setUTCDate(refDate.getUTCDate() + 30);
+        const newRefDue = refDate.toISOString().slice(0, 10);
+
+        const bonusEntry: TenantPaymentRecord = {
+          id: crypto.randomUUID(),
+          monthRef,
+          amountCents: 0,
+          paidAt: now.toISOString(),
+          method: "Bônus Indicação (+30 dias grátis)",
+          notes: `Mensalidade grátis pela indicação paga de ${existing.name}`,
+        };
+
+        await upsertTenant({
+          ...referrer,
+          active: true,
+          nextDueDate: newRefDue,
+          paymentHistory: [bonusEntry, ...(referrer.paymentHistory ?? [])],
+          referralRewardsCount: (referrer.referralRewardsCount ?? 0) + 1,
+        }).catch(() => {});
+        rewardGrantedNow = true;
+      }
+    }
+  }
+
   return upsertTenant({
     ...existing,
     active: input.reactivateTenant !== false ? true : existing.active,
     paymentHistory: nextHistory,
     nextDueDate,
+    ...(rewardGrantedNow ? { referralRewardGranted: true } : {}),
     ...(input.mpPaymentId ? { mpLastPaymentId: input.mpPaymentId } : {}),
   });
 }

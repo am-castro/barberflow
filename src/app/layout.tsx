@@ -1,5 +1,7 @@
+import { Suspense } from "react";
 import type { Metadata, Viewport } from "next";
 import { Inter, Oswald } from "next/font/google";
+import { ReferralTracker } from "@/components/ReferralTracker";
 import { DEVELOPER_INFO, SAAS_INFO } from "@/config/barbershop";
 import "./globals.css";
 
@@ -105,8 +107,8 @@ const JSON_LD = {
   offers: {
     "@type": "AggregateOffer",
     priceCurrency: "BRL",
-    lowPrice: "49",
-    highPrice: "149",
+    lowPrice: "29",
+    highPrice: "89",
     offerCount: "3",
   },
   author: {
@@ -139,6 +141,9 @@ export default function RootLayout({
         />
       </head>
       <body className="antialiased min-h-screen bg-[#0a0a0b] text-zinc-100 font-sans selection:bg-orange-500 selection:text-zinc-950">
+        <Suspense fallback={null}>
+          <ReferralTracker />
+        </Suspense>
         {children}
       </body>
     </html>

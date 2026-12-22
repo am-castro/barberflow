@@ -94,6 +94,11 @@ export async function GET(
       }
     }
 
+    // Garante que barbearias antigas também tenham seu código de convite exclusivo
+    if (!tenant.inviteCode) {
+      tenant = await upsertTenant({ ...tenant });
+    }
+
     const billing = evaluateTenantBilling(tenant);
 
     return NextResponse.json({
@@ -115,6 +120,8 @@ export async function GET(
         mpPreapprovalStatus: tenant.mpPreapprovalStatus ?? null,
         refundStatus: tenant.refundStatus ?? "none",
         refundRequestedAt: tenant.refundRequestedAt ?? null,
+        inviteCode: tenant.inviteCode ?? null,
+        referralRewardsCount: tenant.referralRewardsCount ?? 0,
       },
     });
   } catch (err) {

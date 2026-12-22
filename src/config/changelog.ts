@@ -12,9 +12,24 @@ export interface ChangelogEntry {
   items: ChangelogItem[];
 }
 
-export const APP_VERSION = "1.18.0";
+export const APP_VERSION = "1.19.0";
 
 export const CHANGELOG: ChangelogEntry[] = [
+  {
+    version: "1.19.0",
+    date: "21/12/2026",
+    title: "Links de Indicação para Parceiros (?partner=) e Barbearias (?invite=)",
+    items: [
+      {
+        type: "feature",
+        text: "Parceiros agora recebem link automático (?partner=CODIGO) em /parceiros: quando uma barbearia se cadastra pelo link e realiza o 1º pagamento, a comissão do 1º mês é registrada automaticamente.",
+      },
+      {
+        type: "feature",
+        text: "Nova área 'Indique e Ganhe +30 dias grátis' na aba Assinatura do painel da barbearia com link exclusivo (?invite=CODIGO): cada barbearia convidada que pagar a 1ª mensalidade credita automaticamente +30 dias grátis no saldo de quem indicou.",
+      },
+    ],
+  },
   {
     version: "1.18.0",
     date: "21/12/2026",

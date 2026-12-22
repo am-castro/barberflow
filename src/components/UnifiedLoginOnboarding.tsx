@@ -36,6 +36,10 @@ import {
   SAAS_PLANS,
   type BookingMode,
 } from "@/config/barbershop";
+import {
+  INVITE_REF_STORAGE_KEY,
+  PARTNER_REF_STORAGE_KEY,
+} from "@/components/ReferralTracker";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { createGoogleProvider, getClientAuth } from "@/lib/firebase-client";
 import { formatPhoneInput } from "@/lib/phone";
@@ -165,6 +169,23 @@ export function UnifiedLoginOnboarding() {
 
   const [submitting, setSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState("");
+  const [refPartnerCode, setRefPartnerCode] = useState("");
+  const [refInviteCode, setRefInviteCode] = useState("");
+
+  useEffect(() => {
+    try {
+      const p =
+        (searchParams.get("partner") ?? "").trim().toUpperCase() ||
+        (localStorage.getItem(PARTNER_REF_STORAGE_KEY) ?? "").trim().toUpperCase();
+      const inv =
+        (searchParams.get("invite") ?? "").trim().toUpperCase() ||
+        (localStorage.getItem(INVITE_REF_STORAGE_KEY) ?? "").trim().toUpperCase();
+      if (p) setRefPartnerCode(p);
+      else if (inv) setRefInviteCode(inv);
+    } catch {
+      // ignore
+    }
+  }, [searchParams]);
 
   const identifyUserBarbershops = useCallback(
     async (user: User) => {
@@ -357,6 +378,8 @@ export function UnifiedLoginOnboarding() {
           saturdayClose,
           plan,
           acceptedTerms,
+          ...(refPartnerCode ? { referredByPartnerCode: refPartnerCode } : {}),
+          ...(refInviteCode ? { referredByInviteCode: refInviteCode } : {}),
         }),
       });
       const data = await res.json();
