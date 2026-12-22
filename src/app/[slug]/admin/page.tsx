@@ -88,6 +88,14 @@ function TenantAdminContent() {
   const [activeTab, setActiveTab] = useState<AdminTab>("dashboard");
   const tabHydratedRef = useRef(false);
   const [configSubTab, setConfigSubTab] = useState<ConfigSubTab>("access");
+
+  const getAuthHeaders = useCallback(async (): Promise<Record<string, string>> => {
+    const auth = await getClientAuth();
+    const user = auth?.currentUser;
+    if (!user) return {};
+    const token = await user.getIdToken();
+    return { Authorization: `Bearer ${token}` };
+  }, []);
   const [unseenChangelog, setUnseenChangelog] = useState<ChangelogEntry[]>([]);
   const [showWhatsNew, setShowWhatsNew] = useState(false);
   const [overdueModalOpen, setOverdueModalOpen] = useState(false);
@@ -170,6 +178,59 @@ function TenantAdminContent() {
   }, [slug]);
 
   useEffect(() => {
+    if (!authorized || !tenant || isBillingLocked) return;
+    let cancelled = false;
+    const validTabs: AdminTab[] = [
+      "dashboard",
+      "agenda",
+      "customers",
+      "inventory",
+      "finance",
+      "config",
+      "tickets",
+      "billing",
+    ];
+    const urlTab =
+      typeof window !== "undefined"
+        ? new URLSearchParams(window.location.search).get("tab")
+        : null;
+    getAuthHeaders()
+      .then((headers) =>
+        fetch(`/api/t/${encodeURIComponent(tenant.slug)}/admin/preferences`, {
+          headers,
+          cache: "no-store",
+        })
+      )
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (cancelled) return;
+        const prefs = data?.preferences;
+        if (!urlTab && prefs?.activeTab && validTabs.includes(prefs.activeTab)) {
+          setActiveTab(prefs.activeTab as AdminTab);
+        }
+        if (typeof prefs?.lastSeenVersion === "string" && prefs.lastSeenVersion) {
+          const userKey = (firebaseUser?.email ?? "demo").toLowerCase();
+          try {
+            localStorage.setItem(
+              `navalho_seen_version_${tenant.slug}_${userKey}`,
+              prefs.lastSeenVersion
+            );
+          } catch {
+            // ignore
+          }
+          const unseen = getUnseenChangelog(prefs.lastSeenVersion);
+          if (unseen.length === 0) {
+            setShowWhatsNew(false);
+          }
+        }
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [authorized, tenant, isBillingLocked, firebaseUser?.email, getAuthHeaders]);
+
+  useEffect(() => {
     if (!tabHydratedRef.current || typeof window === "undefined") return;
     if (isBillingLocked) return;
     try {
@@ -182,7 +243,18 @@ function TenantAdminContent() {
     } catch {
       // ignore
     }
-  }, [activeTab, slug, isBillingLocked]);
+    if (authorized && tenant) {
+      getAuthHeaders()
+        .then((headers) =>
+          fetch(`/api/t/${encodeURIComponent(tenant.slug)}/admin/preferences`, {
+            method: "PUT",
+            headers: { ...headers, "Content-Type": "application/json" },
+            body: JSON.stringify({ activeTab }),
+          })
+        )
+        .catch(() => {});
+    }
+  }, [activeTab, slug, isBillingLocked, authorized, tenant, getAuthHeaders]);
 
   useEffect(() => {
     if (isBillingLocked && activeTab !== "billing" && activeTab !== "tickets") {
@@ -238,16 +310,17 @@ function TenantAdminContent() {
       } catch {
         // ignore
       }
+      getAuthHeaders()
+        .then((headers) =>
+          fetch(`/api/t/${encodeURIComponent(tenant.slug)}/admin/preferences`, {
+            method: "PUT",
+            headers: { ...headers, "Content-Type": "application/json" },
+            body: JSON.stringify({ lastSeenVersion: APP_VERSION }),
+          })
+        )
+        .catch(() => {});
     }
   }
-
-  const getAuthHeaders = useCallback(async (): Promise<Record<string, string>> => {
-    const auth = await getClientAuth();
-    const user = auth?.currentUser;
-    if (!user) return {};
-    const token = await user.getIdToken();
-    return { Authorization: `Bearer ${token}` };
-  }, []);
 
   const trackTabClick = useCallback(
     (tab: AdminTab) => {
