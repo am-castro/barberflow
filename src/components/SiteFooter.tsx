@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Code2, ExternalLink, MapPin, Scissors } from "lucide-react";
+import { Code2, ExternalLink, MapPin, MessageCircle, Scissors } from "lucide-react";
 import { DEVELOPER_INFO, SAAS_INFO } from "@/config/barbershop";
 import type { TenantPublicInfo } from "@/components/AppShell";
 
@@ -144,7 +144,22 @@ export function SiteFooter({ tenant }: { tenant?: TenantPublicInfo }) {
             </div>
           </div>
 
-          <div className="flex items-center gap-2.5">
+          <div className="flex flex-wrap items-center justify-center gap-2.5">
+            <a
+              href={`https://wa.me/55${SAAS_INFO.contactWhatsapp}?text=${encodeURIComponent(
+                tenant
+                  ? `Olá! Vi no site da ${tenant.name} (${SAAS_INFO.name}) e gostaria de saber mais sobre o sistema para minha barbearia.`
+                  : `Olá! Vi no site do ${SAAS_INFO.name} e gostaria de saber mais sobre o sistema para minha barbearia.`
+              )}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-2 rounded-xl border border-emerald-500/40 bg-emerald-500/10 px-3.5 py-2 text-xs font-semibold text-emerald-300 hover:bg-emerald-500 hover:text-zinc-950 transition"
+            >
+              <MessageCircle className="w-4 h-4" />
+              <span>WhatsApp</span>
+              <ExternalLink className="w-3 h-3 opacity-60" />
+            </a>
+
             <a
               href={DEVELOPER_INFO.githubUrl}
               target="_blank"

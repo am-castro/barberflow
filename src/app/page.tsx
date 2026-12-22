@@ -611,7 +611,7 @@ export default function SaaSLandingPage() {
               </Link>
               <a
                 href={`https://wa.me/55${SAAS_INFO.contactWhatsapp}?text=${encodeURIComponent(
-                  `Olá! Vi o ${SAAS_INFO.name} e quero colocar na minha barbearia.`
+                  `Olá! Vi no site do ${SAAS_INFO.name} e gostaria de saber mais sobre o sistema para minha barbearia.`
                 )}`}
                 target="_blank"
                 rel="noopener noreferrer"

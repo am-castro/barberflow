@@ -12,9 +12,24 @@ export interface ChangelogEntry {
   items: ChangelogItem[];
 }
 
-export const APP_VERSION = "1.8.0";
+export const APP_VERSION = "1.8.1";
 
 export const CHANGELOG: ChangelogEntry[] = [
+  {
+    version: "1.8.1",
+    date: "22/12/2026",
+    title: "Privacidade no Painel Demo e Contato WhatsApp no Rodapé",
+    items: [
+      {
+        type: "fix",
+        text: "Substituídos e-mails administrativos na barbearia demonstração (Barbearia Prime) por dados fictícios e ocultada a lista de superadministradores para contas comuns.",
+      },
+      {
+        type: "improvement",
+        text: "Adicionado botão de contato direto via WhatsApp no rodapé com mensagem identificando a origem do site.",
+      },
+    ],
+  },
   {
     version: "1.8.0",
     date: "22/12/2026",

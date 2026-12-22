@@ -149,8 +149,8 @@ export function buildDemoTenantRecord(): TenantRecord {
     plan: "profissional",
     active: true,
     adminEmails: [
-      "antoniomarcos.mc36@gmail.com",
-      "amkingplayer@gmail.com",
+      "gerente@barbeariaprime.demo",
+      "barbeiro@barbeariaprime.demo",
     ],
     createdAt: now,
     updatedAt: now,

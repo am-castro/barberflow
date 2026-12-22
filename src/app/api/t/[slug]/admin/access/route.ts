@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { SAAS_INFO } from "@/config/barbershop";
 import {
   AdminAuthError,
   SUPER_ADMIN_EMAILS,
@@ -6,6 +7,12 @@ import {
 } from "@/lib/admin-auth";
 import { evaluateTenantBilling } from "@/lib/billing";
 import { getTenant, updateTenantAdminEmails } from "@/lib/tenants-store";
+
+const DEMO_FICTITIOUS_ADMINS = [
+  "gerente@barbeariaprime.demo",
+  "barbeiro@barbeariaprime.demo",
+];
+const DEMO_FICTITIOUS_OWNERS = ["proprietario@barbeariaprime.demo"];
 
 export async function GET(
   request: NextRequest,
@@ -26,12 +33,32 @@ export async function GET(
 
     const billing = evaluateTenantBilling(tenant);
 
+    // Na barbearia demonstração (pública), nunca expor e-mails ou dados reais
+    if (slug === SAAS_INFO.demoSlug) {
+      const sanitizedDemoTenant = {
+        ...tenant,
+        adminEmails: DEMO_FICTITIOUS_ADMINS,
+        ownerName: "Carlos Eduardo (Demo)",
+        documentId: "00.000.000/0001-00",
+        paymentHistory: [],
+        mpPreapprovalId: undefined,
+        mpPreapprovalStatus: undefined,
+      };
+      return NextResponse.json({
+        user,
+        tenant: sanitizedDemoTenant,
+        billing,
+        admins: DEMO_FICTITIOUS_ADMINS,
+        superAdmins: DEMO_FICTITIOUS_OWNERS,
+      });
+    }
+
     return NextResponse.json({
       user,
       tenant,
       billing,
       admins: tenant.adminEmails,
-      superAdmins: SUPER_ADMIN_EMAILS,
+      superAdmins: user.isSuperAdmin ? SUPER_ADMIN_EMAILS : [],
     });
   } catch (err) {
     if (err instanceof AdminAuthError) {
