@@ -63,11 +63,14 @@ async function mpFetch<T>(
 
 export function buildExternalReference(input: {
   slug: string;
-  planId: string;
+  planId?: string;
   monthRef?: string;
+  templateId?: string;
 }): string {
-  const parts = [`tenant:${input.slug}`, `plan:${input.planId}`];
+  const parts = [`tenant:${input.slug}`];
+  if (input.planId) parts.push(`plan:${input.planId}`);
   if (input.monthRef) parts.push(`month:${input.monthRef}`);
+  if (input.templateId) parts.push(`template:${input.templateId}`);
   return parts.join("|");
 }
 
@@ -75,6 +78,7 @@ export function parseExternalReference(ref: string | undefined | null): {
   slug: string;
   planId: string;
   monthRef?: string;
+  templateId?: string;
 } | null {
   if (!ref || typeof ref !== "string") return null;
   const map: Record<string, string> = {};
@@ -89,6 +93,7 @@ export function parseExternalReference(ref: string | undefined | null): {
     slug: map.tenant,
     planId: map.plan || "profissional",
     ...(map.month ? { monthRef: map.month } : {}),
+    ...(map.template ? { templateId: map.template } : {}),
   };
 }
 
@@ -148,6 +153,64 @@ export async function createMercadoPagoPixPayment(input: {
     method: "POST",
     body: JSON.stringify(payload),
     idempotencyKey: `pix-${input.slug}-${input.monthRef}-${crypto.randomUUID()}`,
+  });
+
+  const tx = data.point_of_interaction?.transaction_data;
+  return {
+    paymentId: String(data.id),
+    status: String(data.status ?? "pending"),
+    amountBRL,
+    qrCode: tx?.qr_code ?? "",
+    qrCodeBase64: tx?.qr_code_base64 ?? "",
+    ticketUrl: tx?.ticket_url ?? "",
+    expiresAt: data.date_of_expiration ?? null,
+  };
+}
+
+export async function createMercadoPagoTemplatePixPayment(input: {
+  slug: string;
+  tenantName: string;
+  templateId: string;
+  templateName: string;
+  amountCents: number;
+  payerEmail: string;
+  payerName?: string;
+}): Promise<PixPaymentResult> {
+  const amountBRL = Number((input.amountCents / 100).toFixed(2));
+  const externalRef = buildExternalReference({
+    slug: input.slug,
+    templateId: input.templateId,
+  });
+
+  const payload = {
+    transaction_amount: amountBRL,
+    description: `Navalhete — Template ${input.templateName} (${input.tenantName})`,
+    payment_method_id: "pix",
+    external_reference: externalRef,
+    notification_url: `${getAppBaseUrl()}/api/webhooks/mercadopago`,
+    payer: {
+      email: input.payerEmail,
+      first_name: (input.payerName || input.tenantName).slice(0, 60),
+    },
+  };
+
+  interface MpPaymentResponse {
+    id: number | string;
+    status: string;
+    date_of_expiration?: string;
+    point_of_interaction?: {
+      transaction_data?: {
+        qr_code?: string;
+        qr_code_base64?: string;
+        ticket_url?: string;
+      };
+    };
+  }
+
+  const data = await mpFetch<MpPaymentResponse>("/v1/payments", {
+    method: "POST",
+    body: JSON.stringify(payload),
+    idempotencyKey: `tpl-${input.slug}-${input.templateId}-${crypto.randomUUID()}`,
   });
 
   const tx = data.point_of_interaction?.transaction_data;

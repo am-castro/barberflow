@@ -792,17 +792,17 @@ function TenantAdminContent() {
             </p>
 
             <div className="flex flex-col sm:flex-row gap-2 pt-1">
-              <a
-                href={`https://wa.me/55${SAAS_INFO.contactWhatsapp}?text=${encodeURIComponent(
-                  `Olá! Segue o comprovante de pagamento da barbearia ${tenant.name} (/${tenant.slug}).`
-                )}`}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="flex-1 inline-flex items-center justify-center gap-2 rounded-xl bg-[#25D366] px-4 py-2.5 text-xs font-extrabold text-zinc-950 hover:brightness-110 transition"
+              <button
+                type="button"
+                onClick={() => {
+                  setOverdueModalOpen(false);
+                  setActiveTab("billing");
+                }}
+                className="flex-1 inline-flex items-center justify-center gap-2 rounded-xl bg-orange-500 px-4 py-2.5 text-xs font-extrabold uppercase tracking-wider text-zinc-950 hover:bg-orange-400 transition cursor-pointer"
               >
-                <MessageCircle className="w-4 h-4" />
-                Enviar Comprovante
-              </a>
+                <CreditCard className="w-4 h-4" />
+                Pagar Agora (Mercado Pago)
+              </button>
               <button
                 type="button"
                 onClick={() => setOverdueModalOpen(false)}

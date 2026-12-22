@@ -12,9 +12,28 @@ export interface ChangelogEntry {
   items: ChangelogItem[];
 }
 
-export const APP_VERSION = "1.17.0";
+export const APP_VERSION = "1.18.0";
 
 export const CHANGELOG: ChangelogEntry[] = [
+  {
+    version: "1.18.0",
+    date: "21/12/2026",
+    title: "Compra de Templates via Mercado Pago e Modal Centralizado",
+    items: [
+      {
+        type: "feature",
+        text: "Compra de templates da landing page agora é feita diretamente via Pix do Mercado Pago com liberação e ativação automática na hora (sem precisar ir para o WhatsApp).",
+      },
+      {
+        type: "improvement",
+        text: "Botão do lembrete de mensalidade vencida agora direciona diretamente para a área de pagamento do Mercado Pago.",
+      },
+      {
+        type: "fix",
+        text: "Corrigido o posicionamento do modal de compra de templates para abrir sempre fixo e centralizado na tela, independentemente da rolagem.",
+      },
+    ],
+  },
   {
     version: "1.17.0",
     date: "21/12/2026",

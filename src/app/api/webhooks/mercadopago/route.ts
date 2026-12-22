@@ -7,6 +7,7 @@ import {
 } from "@/lib/mercadopago";
 import {
   getTenant,
+  grantTenantTemplate,
   recordTenantPayment,
   upsertTenant,
 } from "@/lib/tenants-store";
@@ -44,6 +45,16 @@ export async function POST(request: NextRequest) {
       }
 
       if (mpPay.status === "approved") {
+        // Compra de Template da Landing Page
+        if (parsed.templateId) {
+          await grantTenantTemplate(parsed.slug, parsed.templateId, true);
+          return NextResponse.json({
+            ok: true,
+            handled: "template_purchase",
+            templateId: parsed.templateId,
+          });
+        }
+
         const now = new Date();
         const monthRef =
           parsed.monthRef ||

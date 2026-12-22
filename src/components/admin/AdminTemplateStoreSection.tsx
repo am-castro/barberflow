@@ -1,24 +1,24 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import Link from "next/link";
 import {
+  AlertTriangle,
   Check,
   CheckCircle2,
   Copy,
   ExternalLink,
   Eye,
   Loader2,
-  Lock,
-  MessageCircle,
   Palette,
+  QrCode,
   ShoppingBag,
   Sparkles,
   X,
 } from "lucide-react";
 import { formatPriceBRL, SAAS_INFO } from "@/config/barbershop";
 import {
-  buildTemplatePurchaseMessage,
   DEFAULT_TEMPLATE_ID,
   LANDING_TEMPLATES,
   type LandingTemplateId,
@@ -37,31 +37,58 @@ interface AdminTemplateStoreSectionProps {
   onTemplateActivated?: (nextId: LandingTemplateId) => void;
 }
 
+interface TemplatePixState {
+  paymentId: string;
+  amountBRL: number;
+  qrCode: string;
+  qrCodeBase64: string;
+}
+
 export function AdminTemplateStoreSection({
   slug,
-  barbershopName,
-  barbershopAddress,
-  buyerEmail,
   accentColor,
   activeTemplateId = DEFAULT_TEMPLATE_ID,
   ownedTemplateIds = [DEFAULT_TEMPLATE_ID],
   getAuthHeaders,
   onTemplateActivated,
 }: AdminTemplateStoreSectionProps) {
+  const [mounted, setMounted] = useState(false);
   const [currentActive, setCurrentActive] =
     useState<LandingTemplateId>(activeTemplateId);
+  const [ownedIds, setOwnedIds] = useState<LandingTemplateId[]>(
+    Array.from(new Set([DEFAULT_TEMPLATE_ID, ...(ownedTemplateIds ?? [])]))
+  );
   const [activatingId, setActivatingId] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<{
     type: "success" | "error";
     text: string;
   } | null>(null);
+
   const [buyModal, setBuyModal] = useState<LandingTemplateItem | null>(null);
+  const [pixData, setPixData] = useState<TemplatePixState | null>(null);
+  const [generatingPix, setGeneratingPix] = useState(false);
+  const [checkingPix, setCheckingPix] = useState(false);
+  const [modalMsg, setModalMsg] = useState<{
+    type: "error" | "info" | "success";
+    text: string;
+  } | null>(null);
   const [copied, setCopied] = useState(false);
 
-  const ownedSet = new Set<LandingTemplateId>([
-    DEFAULT_TEMPLATE_ID,
-    ...(ownedTemplateIds ?? []),
-  ]);
+  useEffect(() => {
+    setMounted(true);
+  }, []);
+
+  useEffect(() => {
+    setCurrentActive(activeTemplateId);
+  }, [activeTemplateId]);
+
+  useEffect(() => {
+    setOwnedIds(
+      Array.from(new Set([DEFAULT_TEMPLATE_ID, ...(ownedTemplateIds ?? [])]))
+    );
+  }, [ownedTemplateIds]);
+
+  const ownedSet = new Set<LandingTemplateId>(ownedIds);
 
   async function handleActivate(tplId: LandingTemplateId) {
     setActivatingId(tplId);
@@ -94,21 +121,248 @@ export function AdminTemplateStoreSection({
     }
   }
 
-  const purchaseMessage = buyModal
-    ? buildTemplatePurchaseMessage({
-        tenantSlug: slug,
-        tenantName: barbershopName,
-        tenantAddress: barbershopAddress,
-        buyerEmail,
-        template: buyModal,
-      })
-    : "";
+  function openBuyModal(tpl: LandingTemplateItem) {
+    setBuyModal(tpl);
+    setPixData(null);
+    setModalMsg(null);
+    setCopied(false);
+  }
 
-  const purchaseWaUrl = buyModal
-    ? `https://wa.me/55${SAAS_INFO.contactWhatsapp}?text=${encodeURIComponent(
-        purchaseMessage
-      )}`
-    : "#";
+  function closeBuyModal() {
+    setBuyModal(null);
+    setPixData(null);
+    setModalMsg(null);
+  }
+
+  async function handleGenerateTemplatePix() {
+    if (!buyModal) return;
+    setGeneratingPix(true);
+    setModalMsg(null);
+    try {
+      const headers = await getAuthHeaders();
+      const res = await fetch(
+        `/api/t/${encodeURIComponent(slug)}/admin/template/purchase`,
+        {
+          method: "POST",
+          headers: { ...headers, "Content-Type": "application/json" },
+          body: JSON.stringify({ templateId: buyModal.id }),
+        }
+      );
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data.error || "Erro ao gerar Pix no Mercado Pago.");
+      }
+      if (data.freeGranted) {
+        setOwnedIds(data.ownedTemplateIds ?? [...ownedIds, buyModal.id]);
+        setCurrentActive(buyModal.id);
+        onTemplateActivated?.(buyModal.id);
+        closeBuyModal();
+        return;
+      }
+      setPixData(data.pix as TemplatePixState);
+      setModalMsg({
+        type: "info",
+        text: "Pix gerado! Após pagar no seu banco, clique em 'Já paguei — Liberar Agora'.",
+      });
+    } catch (err) {
+      setModalMsg({
+        type: "error",
+        text:
+          err instanceof Error ? err.message : "Erro ao gerar cobrança Pix.",
+      });
+    } finally {
+      setGeneratingPix(false);
+    }
+  }
+
+  async function handleCheckTemplatePix() {
+    if (!buyModal || !pixData) return;
+    setCheckingPix(true);
+    setModalMsg(null);
+    try {
+      const headers = await getAuthHeaders();
+      const res = await fetch(
+        `/api/t/${encodeURIComponent(
+          slug
+        )}/admin/template/purchase?paymentId=${encodeURIComponent(
+          pixData.paymentId
+        )}`,
+        { headers, cache: "no-store" }
+      );
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data.error || "Erro ao verificar pagamento.");
+      }
+      if (data.granted) {
+        setOwnedIds(data.ownedTemplateIds ?? [...ownedIds, buyModal.id]);
+        setCurrentActive(buyModal.id);
+        onTemplateActivated?.(buyModal.id);
+        setFeedback({
+          type: "success",
+          text: `Pagamento confirmado! Template "${buyModal.name}" liberado e ativado na sua barbearia.`,
+        });
+        closeBuyModal();
+      } else {
+        setModalMsg({
+          type: "info",
+          text: "Pagamento ainda em processamento no Mercado Pago. Aguarde alguns segundos e clique novamente.",
+        });
+      }
+    } catch (err) {
+      setModalMsg({
+        type: "error",
+        text:
+          err instanceof Error
+            ? err.message
+            : "Não foi possível verificar o pagamento.",
+      });
+    } finally {
+      setCheckingPix(false);
+    }
+  }
+
+  function handleCopyPix() {
+    if (!pixData?.qrCode) return;
+    navigator.clipboard?.writeText(pixData.qrCode).catch(() => {});
+    setCopied(true);
+    setTimeout(() => setCopied(false), 2500);
+  }
+
+  const purchaseModalNode =
+    buyModal && mounted
+      ? createPortal(
+          <div
+            className="fixed inset-0 z-[100] flex items-center justify-center bg-black/85 backdrop-blur-sm p-4"
+            onClick={(e) => {
+              if (e.target === e.currentTarget) closeBuyModal();
+            }}
+          >
+            <div className="w-full max-w-md max-h-[90vh] overflow-y-auto rounded-3xl border border-zinc-800 bg-zinc-950 p-5 sm:p-6 space-y-4 shadow-2xl">
+              <div className="flex items-start justify-between gap-2 border-b border-zinc-800 pb-3.5">
+                <div className="flex items-center gap-2.5">
+                  <div className="w-10 h-10 rounded-xl bg-orange-500/15 border border-orange-500/35 text-orange-400 flex items-center justify-center shrink-0">
+                    <QrCode className="w-5 h-5" />
+                  </div>
+                  <div>
+                    <h4 className="font-display text-lg uppercase text-white">
+                      Adquirir {buyModal.name}
+                    </h4>
+                    <p className="text-xs text-orange-400 font-bold">
+                      Pagamento único: {formatPriceBRL(buyModal.priceCents)} •
+                      Mercado Pago
+                    </p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={closeBuyModal}
+                  className="p-1.5 rounded-lg text-zinc-400 hover:text-white cursor-pointer"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
+
+              <p className="text-xs text-zinc-300 leading-relaxed">
+                Liberação <strong>100% automática</strong> via Pix do Mercado
+                Pago. Após o pagamento, o template fica seu para sempre e é
+                ativado na hora na sua landing page.
+              </p>
+
+              {modalMsg && (
+                <div
+                  className={`rounded-xl border p-3 text-xs flex items-start gap-2 ${
+                    modalMsg.type === "error"
+                      ? "border-red-500/40 bg-red-500/10 text-red-300"
+                      : modalMsg.type === "success"
+                        ? "border-emerald-500/40 bg-emerald-500/10 text-emerald-300"
+                        : "border-sky-500/40 bg-sky-500/10 text-sky-300"
+                  }`}
+                >
+                  <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
+                  <span>{modalMsg.text}</span>
+                </div>
+              )}
+
+              {!pixData ? (
+                <button
+                  type="button"
+                  disabled={generatingPix}
+                  onClick={handleGenerateTemplatePix}
+                  className="w-full inline-flex items-center justify-center gap-2 rounded-2xl bg-emerald-500 px-5 py-3.5 text-xs font-extrabold uppercase tracking-wider text-zinc-950 hover:bg-emerald-400 disabled:opacity-50 transition cursor-pointer"
+                >
+                  {generatingPix ? (
+                    <Loader2 className="w-4 h-4 animate-spin" />
+                  ) : (
+                    <QrCode className="w-4 h-4" />
+                  )}
+                  {generatingPix
+                    ? "Gerando Pix..."
+                    : `Gerar Pix Mercado Pago (${formatPriceBRL(
+                        buyModal.priceCents
+                      )})`}
+                </button>
+              ) : (
+                <div className="space-y-4">
+                  {pixData.qrCodeBase64 && (
+                    <div className="bg-white p-3 rounded-2xl w-44 h-44 mx-auto flex items-center justify-center">
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img
+                        src={`data:image/png;base64,${pixData.qrCodeBase64}`}
+                        alt="QR Code Pix"
+                        className="w-full h-full object-contain"
+                      />
+                    </div>
+                  )}
+
+                  <div className="space-y-1">
+                    <label className="text-[11px] font-semibold text-zinc-400">
+                      Pix Copia e Cola
+                    </label>
+                    <textarea
+                      readOnly
+                      rows={3}
+                      value={pixData.qrCode}
+                      className="w-full rounded-xl border border-zinc-800 bg-zinc-900 p-2.5 text-[11px] font-mono text-zinc-300"
+                    />
+                  </div>
+
+                  <div className="flex flex-col sm:flex-row gap-2">
+                    <button
+                      type="button"
+                      onClick={handleCopyPix}
+                      className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-xl border border-zinc-700 bg-zinc-900 px-3.5 py-2.5 text-xs font-bold text-white hover:border-emerald-500/60 cursor-pointer"
+                    >
+                      {copied ? (
+                        <Check className="w-4 h-4 text-emerald-400" />
+                      ) : (
+                        <Copy className="w-4 h-4" />
+                      )}
+                      {copied ? "Copiado!" : "Copiar Pix"}
+                    </button>
+
+                    <button
+                      type="button"
+                      disabled={checkingPix}
+                      onClick={handleCheckTemplatePix}
+                      className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-xl bg-emerald-500 px-3.5 py-2.5 text-xs font-extrabold text-zinc-950 hover:bg-emerald-400 disabled:opacity-50 cursor-pointer"
+                    >
+                      {checkingPix ? (
+                        <Loader2 className="w-4 h-4 animate-spin" />
+                      ) : (
+                        <CheckCircle2 className="w-4 h-4" />
+                      )}
+                      {checkingPix
+                        ? "Verificando..."
+                        : "Já paguei — Liberar Agora"}
+                    </button>
+                  </div>
+                </div>
+              )}
+            </div>
+          </div>,
+          document.body
+        )
+      : null;
 
   return (
     <div className="rounded-2xl border border-zinc-800 bg-zinc-950 p-4 space-y-4">
@@ -131,8 +385,8 @@ export function AdminTemplateStoreSection({
 
       <p className="text-xs text-zinc-400 leading-relaxed">
         Deixe sua barbearia única! Escolha qualquer template já liberado abaixo
-        ou adquira novos temas exclusivos (pagamento único — depois de liberado,
-        você pode alternar quando quiser).
+        ou adquira novos temas exclusivos via Mercado Pago (pagamento único com
+        liberação automática).
       </p>
 
       {feedback && (
@@ -263,7 +517,7 @@ export function AdminTemplateStoreSection({
                   ) : (
                     <button
                       type="button"
-                      onClick={() => setBuyModal(tpl)}
+                      onClick={() => openBuyModal(tpl)}
                       className="w-full inline-flex items-center justify-center gap-1.5 rounded-xl border border-orange-500/50 bg-orange-500/10 py-2 text-xs font-bold text-orange-300 hover:bg-orange-500 hover:text-zinc-950 transition cursor-pointer"
                     >
                       <ShoppingBag className="w-3.5 h-3.5" />
@@ -277,84 +531,7 @@ export function AdminTemplateStoreSection({
         })}
       </div>
 
-      {/* Modal de Compra via WhatsApp */}
-      {buyModal && (
-        <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/80 backdrop-blur-sm p-0 sm:p-4">
-          <div className="w-full max-w-md rounded-t-3xl sm:rounded-2xl border border-zinc-800 bg-zinc-950 p-5 space-y-4 shadow-2xl animate-fade-in-up">
-            <div className="flex items-start justify-between gap-2">
-              <div className="flex items-center gap-2.5">
-                <div className="w-9 h-9 rounded-xl bg-orange-500/15 border border-orange-500/35 text-orange-400 flex items-center justify-center shrink-0">
-                  <Lock className="w-4 h-4" />
-                </div>
-                <div>
-                  <h4 className="font-display text-lg uppercase text-white">
-                    Adquirir {buyModal.name}
-                  </h4>
-                  <p className="text-xs text-orange-400 font-bold">
-                    {formatPriceBRL(buyModal.priceCents)} • Pagamento único via Pix
-                  </p>
-                </div>
-              </div>
-              <button
-                type="button"
-                onClick={() => setBuyModal(null)}
-                className="text-zinc-400 hover:text-white cursor-pointer"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-
-            <p className="text-xs text-zinc-400 leading-relaxed">
-              Envie o pedido abaixo no WhatsApp. Assim que o Pix for confirmado,
-              o template será liberado automaticamente na sua conta para ativar
-              quando quiser!
-            </p>
-
-            <div className="rounded-xl border border-zinc-800 bg-zinc-900/70 p-3 space-y-2">
-              <div className="flex items-center justify-between">
-                <span className="text-[10px] font-bold uppercase tracking-wider text-orange-400">
-                  Mensagem automática do pedido
-                </span>
-                <button
-                  type="button"
-                  onClick={() => {
-                    navigator.clipboard.writeText(purchaseMessage).catch(() => {});
-                    setCopied(true);
-                    setTimeout(() => setCopied(false), 1800);
-                  }}
-                  className="inline-flex items-center gap-1 text-[11px] text-zinc-300 hover:text-orange-400 cursor-pointer"
-                >
-                  {copied ? (
-                    <>
-                      <Check className="w-3 h-3 text-emerald-400" />
-                      Copiado
-                    </>
-                  ) : (
-                    <>
-                      <Copy className="w-3 h-3" />
-                      Copiar
-                    </>
-                  )}
-                </button>
-              </div>
-              <pre className="text-[11px] text-zinc-200 whitespace-pre-wrap font-sans leading-relaxed bg-zinc-950/80 rounded-lg p-2.5 border border-zinc-800/80">
-                {purchaseMessage}
-              </pre>
-            </div>
-
-            <a
-              href={purchaseWaUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-[#25D366] py-3 px-4 text-xs font-extrabold uppercase tracking-wider text-zinc-950 hover:brightness-110 transition"
-            >
-              <MessageCircle className="w-4 h-4" />
-              Enviar Pedido no WhatsApp
-              <ExternalLink className="w-3.5 h-3.5" />
-            </a>
-          </div>
-        </div>
-      )}
+      {purchaseModalNode}
     </div>
   );
 }
