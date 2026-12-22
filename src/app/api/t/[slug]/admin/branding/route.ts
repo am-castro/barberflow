@@ -19,6 +19,7 @@ export async function PUT(
 
     const body = (await request.json()) as {
       logoUrl?: string;
+      accentColor?: string;
       tagline?: string;
       mission?: string;
       address?: string;
@@ -52,7 +53,11 @@ export async function PUT(
       mapsUrl:
         typeof body.mapsUrl === "string" ? body.mapsUrl : existing.mapsUrl,
       logoUrl: nextLogo,
-      accentColor: existing.accentColor,
+      accentColor:
+        typeof body.accentColor === "string" &&
+        /^#[0-9A-Fa-f]{6}$/.test(body.accentColor.trim())
+          ? body.accentColor.trim().toUpperCase()
+          : existing.accentColor,
       plan: existing.plan,
       active: existing.active,
       adminEmails: existing.adminEmails,

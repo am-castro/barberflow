@@ -28,6 +28,10 @@ import { LandingProductsSection } from "@/components/LandingProductsSection";
 import { LandingServicesSection } from "@/components/LandingServicesSection";
 import { SiteFooter } from "@/components/SiteFooter";
 import { ThemeToggle } from "@/components/ThemeToggle";
+import {
+  applyTenantAccentColor,
+  resetTenantAccentColor,
+} from "@/lib/accent-theme";
 
 function TenantLandingContent() {
   const params = useParams<{ slug: string }>();
@@ -72,6 +76,15 @@ function TenantLandingContent() {
       active = false;
     };
   }, [slug]);
+
+  useEffect(() => {
+    if (tenant?.accentColor) {
+      applyTenantAccentColor(tenant.accentColor);
+    }
+    return () => {
+      resetTenantAccentColor();
+    };
+  }, [tenant?.accentColor]);
 
   if (loading) {
     return (

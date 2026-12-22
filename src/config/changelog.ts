@@ -12,9 +12,24 @@ export interface ChangelogEntry {
   items: ChangelogItem[];
 }
 
-export const APP_VERSION = "1.15.1";
+export const APP_VERSION = "1.16.0";
 
 export const CHANGELOG: ChangelogEntry[] = [
+  {
+    version: "1.16.0",
+    date: "21/12/2026",
+    title: "Personalização da Cor Principal do Sistema",
+    items: [
+      {
+        type: "feature",
+        text: "Nova opção 'Cor Principal do Sistema' em Config → Ajustes com cores prontas (Laranja padrão, Verde, Azul, Lilás, Vermelho e Dourado) além de seletor livre de cor personalizada, aplicando em tempo real no painel e no site da barbearia.",
+      },
+      {
+        type: "fix",
+        text: "Corrigido o aviso de boas-vindas dos 30 dias grátis para não reaparecer após clicar em 'Começar a Usar Grátis'.",
+      },
+    ],
+  },
   {
     version: "1.15.1",
     date: "21/12/2026",

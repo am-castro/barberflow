@@ -51,6 +51,10 @@ import {
   getUnseenChangelog,
   type ChangelogEntry,
 } from "@/config/changelog";
+import {
+  applyTenantAccentColor,
+  resetTenantAccentColor,
+} from "@/lib/accent-theme";
 import type { TenantBillingSummary } from "@/lib/billing";
 import { createGoogleProvider, getClientAuth } from "@/lib/firebase-client";
 import type { TenantRecord } from "@/lib/tenants-store";
@@ -92,17 +96,23 @@ function TenantAdminContent() {
   const isBillingLocked = Boolean(billing?.locked && !isSuperAdmin);
 
   useEffect(() => {
+    if (tenant?.accentColor) {
+      applyTenantAccentColor(tenant.accentColor);
+    }
+    return () => {
+      resetTenantAccentColor();
+    };
+  }, [tenant?.accentColor]);
+
+  useEffect(() => {
     if (!authorized || !tenant || !billing || isBillingLocked) return;
     if (tenant.slug === SAAS_INFO.demoSlug) return;
     if (!billing.isInTrial) return;
 
     try {
       const key = `navalhete_trial_welcome_${tenant.slug}`;
-      const forcedWelcome =
-        typeof window !== "undefined" &&
-        new URLSearchParams(window.location.search).get("welcome_trial") === "1";
       const alreadySeen = localStorage.getItem(key) === "1";
-      if (forcedWelcome || !alreadySeen) {
+      if (!alreadySeen) {
         setWelcomeTrialModalOpen(true);
       }
     } catch {
@@ -115,6 +125,13 @@ function TenantAdminContent() {
     if (tenant) {
       try {
         localStorage.setItem(`navalhete_trial_welcome_${tenant.slug}`, "1");
+        if (typeof window !== "undefined") {
+          const url = new URL(window.location.href);
+          if (url.searchParams.has("welcome_trial")) {
+            url.searchParams.delete("welcome_trial");
+            window.history.replaceState({}, "", url.pathname + url.search);
+          }
+        }
       } catch {
         // ignore
       }

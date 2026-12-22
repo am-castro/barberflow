@@ -19,6 +19,7 @@ import {
   Loader2,
   MailPlus,
   MessageCircle,
+  Palette,
   Plus,
   RefreshCw,
   Scissors,
@@ -29,6 +30,11 @@ import {
 } from "lucide-react";
 import { APP_VERSION } from "@/config/changelog";
 import type { LandingTemplateId } from "@/config/templates";
+import {
+  ACCENT_COLOR_PRESETS,
+  applyTenantAccentColor,
+  DEFAULT_ACCENT_COLOR,
+} from "@/lib/accent-theme";
 import { AdminTemplateStoreSection } from "@/components/admin/AdminTemplateStoreSection";
 import { ChangelogModal } from "@/components/admin/ChangelogModal";
 import type { VercelDomainStatus } from "@/lib/vercel-domains";
@@ -150,6 +156,9 @@ export function AdminAccessTab({
   ]);
   const [savingLogo, setSavingLogo] = useState(false);
   const [logoSaved, setLogoSaved] = useState(false);
+  const [accentColor, setAccentColor] = useState(DEFAULT_ACCENT_COLOR);
+  const [savingAccent, setSavingAccent] = useState(false);
+  const [accentSaved, setAccentSaved] = useState(false);
   const [customDomain, setCustomDomain] = useState("");
   const [domainInput, setDomainInput] = useState("");
   const [domainStatus, setDomainStatus] = useState<VercelDomainStatus | null>(null);
@@ -200,6 +209,9 @@ export function AdminAccessTab({
         );
         if (typeof data.tenant?.logoUrl === "string") {
           setLogoUrl(data.tenant.logoUrl);
+        }
+        if (typeof data.tenant?.accentColor === "string") {
+          setAccentColor(data.tenant.accentColor.toUpperCase());
         }
         if (typeof data.tenant?.address === "string") {
           setTenantAddress(data.tenant.address);
@@ -255,6 +267,29 @@ export function AdminAccessTab({
       setLoading(false);
     }
   }, [getAuthHeaders, apiBase]);
+
+  async function handleSaveAccentColor(nextHex: string) {
+    const clean = nextHex.trim().toUpperCase();
+    if (!/^#[0-9A-F]{6}$/.test(clean)) return;
+    setAccentColor(clean);
+    applyTenantAccentColor(clean);
+    setSavingAccent(true);
+    setAccentSaved(false);
+    try {
+      const headers = await getAuthHeaders();
+      const res = await fetch(`${apiBase}/admin/branding`, {
+        method: "PUT",
+        headers: { ...headers, "Content-Type": "application/json" },
+        body: JSON.stringify({ accentColor: clean }),
+      });
+      if (res.ok) {
+        setAccentSaved(true);
+        setTimeout(() => setAccentSaved(false), 2200);
+      }
+    } finally {
+      setSavingAccent(false);
+    }
+  }
 
   async function handleChangeBookingMode(nextMode: BookingMode) {
     setBookingMode(nextMode);
@@ -986,6 +1021,79 @@ export function AdminAccessTab({
               </button>
             </div>
           </form>
+
+          {/* Cor Principal da Barbearia */}
+          <div className="rounded-2xl border border-zinc-800 bg-zinc-950 p-4 space-y-3.5">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <Palette className="w-4 h-4 text-orange-400" />
+                <h3 className="text-sm font-bold text-white">
+                  Cor Principal do Sistema
+                </h3>
+              </div>
+              {savingAccent ? (
+                <Loader2 className="w-3.5 h-3.5 animate-spin text-orange-400" />
+              ) : accentSaved ? (
+                <span className="text-[11px] font-bold text-emerald-400 inline-flex items-center gap-1">
+                  <Check className="w-3.5 h-3.5" /> Salvo!
+                </span>
+              ) : null}
+            </div>
+            <p className="text-xs text-zinc-400">
+              Escolha a cor de destaque do seu site de agendamento e do painel administrativo (padrão: Laranja).
+            </p>
+
+            <div className="grid grid-cols-3 sm:grid-cols-6 gap-2">
+              {ACCENT_COLOR_PRESETS.map((preset) => {
+                const selected =
+                  accentColor.toUpperCase() === preset.hex.toUpperCase();
+                return (
+                  <button
+                    key={preset.hex}
+                    type="button"
+                    onClick={() => handleSaveAccentColor(preset.hex)}
+                    className={`rounded-xl border px-2.5 py-2 flex items-center gap-2 text-xs font-bold transition cursor-pointer ${
+                      selected
+                        ? "border-white bg-zinc-900 text-white"
+                        : "border-zinc-800 bg-zinc-900/50 text-zinc-300 hover:border-zinc-600"
+                    }`}
+                  >
+                    <span
+                      className="w-4 h-4 rounded-full shrink-0 border border-white/20"
+                      style={{ backgroundColor: preset.hex }}
+                    />
+                    <span className="truncate">{preset.name}</span>
+                  </button>
+                );
+              })}
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2.5 pt-1">
+              <label className="inline-flex items-center gap-2 rounded-xl border border-zinc-800 bg-zinc-900 px-3 py-2 text-xs font-semibold text-zinc-200 cursor-pointer hover:border-zinc-600">
+                <input
+                  type="color"
+                  value={accentColor}
+                  onChange={(e) => {
+                    const val = e.target.value.toUpperCase();
+                    setAccentColor(val);
+                    applyTenantAccentColor(val);
+                  }}
+                  className="w-6 h-6 rounded border-0 bg-transparent cursor-pointer p-0"
+                />
+                <span>Cor personalizada:</span>
+                <span className="font-mono text-zinc-400">{accentColor}</span>
+              </label>
+
+              <button
+                type="button"
+                disabled={savingAccent}
+                onClick={() => handleSaveAccentColor(accentColor)}
+                className="rounded-xl bg-orange-500 px-4 py-2 text-xs font-extrabold text-zinc-950 hover:bg-orange-400 disabled:opacity-50 transition cursor-pointer"
+              >
+                Salvar Cor
+              </button>
+            </div>
+          </div>
 
           {/* Tempo do Alerta de Clientes Inativos */}
           <div className="rounded-2xl border border-zinc-800 bg-zinc-950 p-4 space-y-3">

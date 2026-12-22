@@ -13,6 +13,10 @@ import { AppShell, type TenantPublicInfo } from "@/components/AppShell";
 import { BarbershopInfoSection } from "@/components/BarbershopInfoSection";
 import { SiteFooter } from "@/components/SiteFooter";
 import { ThemeToggle } from "@/components/ThemeToggle";
+import {
+  applyTenantAccentColor,
+  resetTenantAccentColor,
+} from "@/lib/accent-theme";
 
 function TenantBookingContent() {
   const params = useParams<{ slug: string }>();
@@ -47,6 +51,15 @@ function TenantBookingContent() {
       active = false;
     };
   }, [slug]);
+
+  useEffect(() => {
+    if (tenant?.accentColor) {
+      applyTenantAccentColor(tenant.accentColor);
+    }
+    return () => {
+      resetTenantAccentColor();
+    };
+  }, [tenant?.accentColor]);
 
   if (loading) {
     return (
