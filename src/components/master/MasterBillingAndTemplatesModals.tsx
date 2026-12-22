@@ -19,7 +19,7 @@ import {
 import type { TenantRecord } from "@/lib/tenants-store";
 
 const PLAN_DEFAULT_CENTS: Record<string, number> = {
-  essencial: 2900,
+  essencial: 3900,
   profissional: 4900,
   multi: 8900,
 };

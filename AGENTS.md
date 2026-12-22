@@ -49,7 +49,7 @@ description: Complete agent rules, architecture, and Next.js 16 guardrails for N
   - Google Sign-In identifies existing barbershops and auto-redirects (1 shop → `/{slug}/admin`, 2+ shops → selector, 0 shops → 4-step wizard with Name, Slug, Logo, Owner Name, CPF/CNPJ, WhatsApp, Booking Mode, Hours, Plan).
   - Demo tenant (`barbearia-prime`) is read-only for anonymous visitors (never writes to Firestore).
 - **30-Day Free Trial, Paywall & Mercado Pago Billing (`src/lib/billing.ts`, `src/lib/mercadopago.ts`)**:
-  - Plans (Launch Pricing in `src/config/barbershop.ts`): Essencial (`R$ 29/mês`), Profissional (`R$ 49/mês`), Rede (`R$ 89/mês`).
+  - Plans (Launch Pricing in `src/config/barbershop.ts`): Essencial (`R$ 39/mês`), Profissional (`R$ 49/mês`), Rede (`R$ 89/mês`).
   - New tenants start with **30 free trial days** (`trialEndsAt`). No post-payment 30-day refund (the 30-day free trial is the evaluation period).
   - Buying time **adds `+30 days`** directly onto the remaining balance (`nextDueDate`).
   - When expired/overdue, public site (`/[slug]`, `/[slug]/agendar`) and admin APIs lock automatically — **EXCEPT** Billing (`/api/t/[slug]/admin/billing/*`) and Support Tickets (`/api/t/[slug]/admin/tickets`), which stay unlocked so the owner can pay or contact support.

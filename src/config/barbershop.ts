@@ -75,9 +75,9 @@ export const SAAS_PLANS = [
   {
     id: "essencial",
     name: "Essencial",
-    priceLabel: "R$ 29",
+    priceLabel: "R$ 39",
     originalPriceLabel: "R$ 49",
-    priceCents: 2900,
+    priceCents: 3900,
     period: "/mês",
     description: "Para quem quer sair do caderno e profissionalizar a agenda hoje.",
     highlight: false,

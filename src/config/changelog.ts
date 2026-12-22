@@ -12,9 +12,20 @@ export interface ChangelogEntry {
   items: ChangelogItem[];
 }
 
-export const APP_VERSION = "1.6.1";
+export const APP_VERSION = "1.6.2";
 
 export const CHANGELOG: ChangelogEntry[] = [
+  {
+    version: "1.6.2",
+    date: "22/12/2026",
+    title: "Atualização de Preço do Plano Essencial",
+    items: [
+      {
+        type: "improvement",
+        text: "Atualizado o valor do plano Essencial para R$ 39/mês na página inicial, checkout Mercado Pago e painel Master.",
+      },
+    ],
+  },
   {
     version: "1.6.1",
     date: "22/12/2026",

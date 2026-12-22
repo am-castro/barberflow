@@ -107,7 +107,7 @@ const JSON_LD = {
   offers: {
     "@type": "AggregateOffer",
     priceCurrency: "BRL",
-    lowPrice: "29",
+    lowPrice: "39",
     highPrice: "89",
     offerCount: "3",
   },
