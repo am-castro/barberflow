@@ -279,25 +279,10 @@ export default function SaaSLandingPage() {
                     >
                       <div className="min-w-0">
                         <p className="text-xs font-bold text-white group-hover:text-orange-300 transition">
-                          1. Vitrine da Barbearia
+                          Vitrine da Barbearia (Área do Cliente)
                         </p>
                         <p className="text-[11px] text-zinc-400 truncate">
                           Logo, serviços, fotos dos cortes e horários
-                        </p>
-                      </div>
-                      <ExternalLink className="w-4 h-4 text-zinc-500 group-hover:text-orange-400 shrink-0" />
-                    </Link>
-
-                    <Link
-                      href="/barbearia-prime/agendar"
-                      className="flex items-center justify-between gap-3 rounded-xl border border-zinc-800 bg-zinc-900/70 p-3.5 hover:border-orange-500/50 transition group"
-                    >
-                      <div className="min-w-0">
-                        <p className="text-xs font-bold text-white group-hover:text-orange-300 transition">
-                          2. Agendamento em 20 Segundos
-                        </p>
-                        <p className="text-[11px] text-zinc-400 truncate">
-                          Sem login, sem senha, direto pelo telefone
                         </p>
                       </div>
                       <ExternalLink className="w-4 h-4 text-zinc-500 group-hover:text-orange-400 shrink-0" />
@@ -309,10 +294,10 @@ export default function SaaSLandingPage() {
                     >
                       <div className="min-w-0">
                         <p className="text-xs font-bold text-white group-hover:text-orange-300 transition">
-                          3. Painel do Dono e Equipe
+                          Painel Administrativo (Área do Barbeiro)
                         </p>
                         <p className="text-[11px] text-zinc-400 truncate">
-                          Faturamento, taxas, ranking de clientes e agenda
+                          Faturamento, taxas, ranking de clientes, agenda, etc.
                         </p>
                       </div>
                       <ExternalLink className="w-4 h-4 text-zinc-500 group-hover:text-orange-400 shrink-0" />
