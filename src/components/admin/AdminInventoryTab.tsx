@@ -692,6 +692,11 @@ export function AdminInventoryTab({
                       <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">
                         Lucro {formatPriceBRL(s.netProfitCents)}
                       </span>
+                      {s.appointmentId && (
+                        <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-zinc-900 text-zinc-300 border border-zinc-800">
+                          Via atendimento
+                        </span>
+                      )}
                     </div>
                     <p className="text-[11px] text-zinc-400">
                       {formatDateBRShort(s.date)} • Venda{" "}

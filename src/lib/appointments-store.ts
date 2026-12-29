@@ -31,6 +31,14 @@ export type AppointmentStatus =
   | "cancelled";
 export type AppointmentOrigin = "scheduled" | "walkin";
 
+export interface LinkedProductSale {
+  saleId: string;
+  productId: string;
+  productName: string;
+  quantity: number;
+  totalSaleCents: number;
+}
+
 export interface AppointmentRecord {
   id: string;
   phone: string;
@@ -58,6 +66,7 @@ export interface AppointmentRecord {
   tipCents?: number;
   discountCents?: number;
   netCents?: number;
+  linkedProductSales?: LinkedProductSale[];
   rejectionReason?: string;
   createdAt: string;
   cancelledAt?: string;
@@ -93,6 +102,7 @@ export interface AdminUpdateAppointmentInput {
   feePercent?: number;
   tipCents?: number;
   discountCents?: number;
+  linkedProductSales?: LinkedProductSale[];
   notes?: string;
   rejectionReason?: string;
 }
@@ -670,6 +680,13 @@ export async function adminUpdateAppointment(
     status: nextStatus,
     paid: nextPaid,
     ...paidFields,
+    ...(Array.isArray(updates.linkedProductSales) &&
+    updates.linkedProductSales.length > 0
+      ? { linkedProductSales: updates.linkedProductSales }
+      : Array.isArray(existing.linkedProductSales) &&
+          existing.linkedProductSales.length > 0
+        ? { linkedProductSales: existing.linkedProductSales }
+        : {}),
     notes: nextNotes,
     ...(nextRejectionReason ? { rejectionReason: nextRejectionReason } : {}),
     ...(nextStatus === "cancelled" || nextStatus === "rejected"

@@ -12,9 +12,24 @@ export interface ChangelogEntry {
   items: ChangelogItem[];
 }
 
-export const APP_VERSION = "1.9.0";
+export const APP_VERSION = "1.10.0";
 
 export const CHANGELOG: ChangelogEntry[] = [
+  {
+    version: "1.10.0",
+    date: "29/12/2026",
+    title: "Venda de Produtos Direto no Pagamento do Atendimento",
+    items: [
+      {
+        type: "feature",
+        text: "Ao confirmar ou editar o pagamento de um serviço, agora é possível incluir produtos do estoque com quantidade e total somado na hora, dando baixa automática no estoque.",
+      },
+      {
+        type: "feature",
+        text: "Os produtos vendidos ficam vinculados e visíveis no card do atendimento na Agenda e também no histórico de Estoque → Vendas (com selo 'Via atendimento').",
+      },
+    ],
+  },
   {
     version: "1.9.0",
     date: "22/12/2026",

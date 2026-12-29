@@ -49,6 +49,7 @@ export interface ProductSaleRecord {
   paymentMethodName?: string;
   barberName?: string;
   customerName?: string;
+  appointmentId?: string;
   date: string; // "YYYY-MM-DD"
   createdAt: string;
 }
@@ -289,6 +290,7 @@ export async function recordProductSale(
     paymentMethodName?: string;
     barberName?: string;
     customerName?: string;
+    appointmentId?: string;
     date?: string;
   }
 ): Promise<ProductSaleRecord> {
@@ -347,6 +349,9 @@ export async function recordProductSale(
       : {}),
     ...(input.customerName?.trim()
       ? { customerName: input.customerName.trim().slice(0, 80) }
+      : {}),
+    ...(input.appointmentId?.trim()
+      ? { appointmentId: input.appointmentId.trim().slice(0, 80) }
       : {}),
     date,
     createdAt: new Date().toISOString(),

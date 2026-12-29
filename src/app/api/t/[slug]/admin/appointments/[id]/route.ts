@@ -4,7 +4,9 @@ import {
   adminDeleteAppointment,
   adminUpdateAppointment,
   type AdminUpdateAppointmentInput,
+  type LinkedProductSale,
 } from "@/lib/appointments-store";
+import { recordProductSale } from "@/lib/inventory-store";
 
 export async function PATCH(
   request: NextRequest,
@@ -13,8 +15,49 @@ export async function PATCH(
   try {
     const { slug, id } = await context.params;
     await verifyTenantAdminRequest(request, slug);
-    const body = (await request.json()) as AdminUpdateAppointmentInput;
-    const appointment = await adminUpdateAppointment(slug, id, body);
+    const body = (await request.json()) as AdminUpdateAppointmentInput & {
+      addProductSales?: Array<{ productId: string; quantity: number }>;
+    };
+    const { addProductSales, ...updatePayload } = body;
+    let appointment = await adminUpdateAppointment(slug, id, updatePayload);
+
+    if (
+      appointment.paid &&
+      Array.isArray(addProductSales) &&
+      addProductSales.length > 0
+    ) {
+      const newlyLinked: LinkedProductSale[] = [];
+      for (const item of addProductSales) {
+        const qty = Math.max(0, Math.round(Number(item?.quantity) || 0));
+        if (!item?.productId || qty <= 0) continue;
+        const sale = await recordProductSale(slug, {
+          productId: String(item.productId),
+          quantity: qty,
+          feePercent: appointment.feePercent ?? 0,
+          paymentMethodName: appointment.paymentMethodName ?? "",
+          barberName: appointment.barberName,
+          customerName: appointment.customerName,
+          appointmentId: appointment.id,
+          date: appointment.date,
+        });
+        newlyLinked.push({
+          saleId: sale.id,
+          productId: sale.productId,
+          productName: sale.productName,
+          quantity: sale.quantity,
+          totalSaleCents: sale.totalSaleCents,
+        });
+      }
+      if (newlyLinked.length > 0) {
+        appointment = await adminUpdateAppointment(slug, id, {
+          linkedProductSales: [
+            ...(appointment.linkedProductSales ?? []),
+            ...newlyLinked,
+          ],
+        });
+      }
+    }
+
     return NextResponse.json({ appointment });
   } catch (err) {
     if (err instanceof AdminAuthError) {

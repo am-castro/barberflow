@@ -16,6 +16,7 @@ import {
   MessageCircle,
   Plus,
   RefreshCw,
+  ShoppingBag,
   Trash2,
   User,
   UserCheck,
@@ -29,6 +30,7 @@ import {
 } from "@/config/barbershop";
 import type { AppointmentRecord } from "@/lib/appointments-store";
 import type { CustomerRecord } from "@/lib/customers-store";
+import type { ProductRecord } from "@/lib/inventory-store";
 import {
   DEFAULT_MESSAGE_TEMPLATES,
   renderMessageTemplate,
@@ -89,6 +91,9 @@ export function AdminAgendaTab({
   );
   const [payTipInput, setPayTipInput] = useState("");
   const [payDiscountInput, setPayDiscountInput] = useState("");
+  const [payProductCart, setPayProductCart] = useState<Record<string, number>>({});
+  const [payError, setPayError] = useState("");
+  const [products, setProducts] = useState<ProductRecord[]>([]);
   const [savingPayment, setSavingPayment] = useState(false);
   const [services, setServices] = useState<ServiceItem[]>([]);
   const [barbers, setBarbers] = useState<BarberProfile[]>([]);
@@ -308,11 +313,12 @@ export function AdminAgendaTab({
     setErrorMsg("");
     try {
       const headers = await getAuthHeaders();
-      const [apptsRes, catRes, custRes, setRes] = await Promise.all([
+      const [apptsRes, catRes, custRes, setRes, invRes] = await Promise.all([
         fetch(`${apiBase}/admin/appointments`, { headers, cache: "no-store" }),
         fetch(`${apiBase}/catalog`, { cache: "no-store" }),
         fetch(`${apiBase}/admin/customers`, { headers, cache: "no-store" }),
         fetch(`${apiBase}/settings`, { cache: "no-store" }),
+        fetch(`${apiBase}/admin/inventory`, { headers, cache: "no-store" }),
       ]);
       const apptsData = await apptsRes.json();
       if (!apptsRes.ok) {
@@ -321,6 +327,10 @@ export function AdminAgendaTab({
       setAppointments(
         Array.isArray(apptsData.appointments) ? apptsData.appointments : []
       );
+      if (invRes.ok) {
+        const invData = await invRes.json();
+        setProducts(Array.isArray(invData.products) ? invData.products : []);
+      }
 
       if (custRes.ok) {
         const custData = await custRes.json();
@@ -683,6 +693,8 @@ export function AdminAgendaTab({
         ? (appt.discountCents / 100).toFixed(2).replace(".", ",")
         : ""
     );
+    setPayProductCart({});
+    setPayError("");
     setPayModalTarget(appt);
   }
 
@@ -712,7 +724,11 @@ export function AdminAgendaTab({
     method?: PaymentMethodConfig
   ) {
     setSavingPayment(true);
+    setPayError("");
     try {
+      const addProductSales = Object.entries(payProductCart)
+        .filter(([, qty]) => qty > 0)
+        .map(([productId, quantity]) => ({ productId, quantity }));
       const headers = await getAuthHeaders();
       const res = await fetch(`${apiBase}/admin/appointments/${appt.id}`, {
         method: "PATCH",
@@ -724,15 +740,29 @@ export function AdminAgendaTab({
           feePercent: method?.feePercent ?? 0,
           tipCents: parseTipInputCents(payTipInput),
           discountCents: parseTipInputCents(payDiscountInput),
+          ...(addProductSales.length > 0 ? { addProductSales } : {}),
         }),
       });
-      if (res.ok) {
-        const data = await res.json();
-        setAppointments((prev) =>
-          prev.map((a) => (a.id === appt.id ? data.appointment : a))
-        );
-        setPayModalTarget(null);
+      const data = await res.json();
+      if (!res.ok) {
+        setPayError(data.error || "Erro ao confirmar pagamento.");
+        return;
       }
+      setAppointments((prev) =>
+        prev.map((a) => (a.id === appt.id ? data.appointment : a))
+      );
+      if (addProductSales.length > 0) {
+        setProducts((prev) =>
+          prev.map((p) => {
+            const used = payProductCart[p.id] ?? 0;
+            return used > 0
+              ? { ...p, stockQty: Math.max(0, p.stockQty - used) }
+              : p;
+          })
+        );
+      }
+      setPayProductCart({});
+      setPayModalTarget(null);
     } finally {
       setSavingPayment(false);
     }
@@ -1589,6 +1619,21 @@ export function AdminAgendaTab({
                   </p>
                 )}
 
+                {Array.isArray(appt.linkedProductSales) &&
+                  appt.linkedProductSales.length > 0 && (
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      {appt.linkedProductSales.map((ps) => (
+                        <span
+                          key={ps.saleId}
+                          className="inline-flex items-center gap-1 rounded-md border border-zinc-800 bg-zinc-900 px-2 py-0.5 text-[11px] font-medium text-zinc-300"
+                        >
+                          <ShoppingBag className="w-3 h-3 text-orange-400 shrink-0" />
+                          {ps.quantity}x {ps.productName} ({formatPriceBRL(ps.totalSaleCents)})
+                        </span>
+                      ))}
+                    </div>
+                  )}
+
                 {/* Botão opcional quando o mesmo cliente tem 2 horários seguidos no mesmo dia */}
                 {(() => {
                   const nextAppt = consecutiveNextById.get(appt.id);
@@ -2315,7 +2360,7 @@ export function AdminAgendaTab({
       {/* MODAL CONFIRMAR / MODIFICAR PAGAMENTO */}
       {payModalTarget && (
         <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/85 p-0 sm:p-4">
-          <div className="w-full max-w-md rounded-t-3xl sm:rounded-2xl border border-zinc-800 bg-zinc-950 p-5 space-y-4">
+          <div className="w-full max-w-md max-h-[92vh] overflow-y-auto rounded-t-3xl sm:rounded-2xl border border-zinc-800 bg-zinc-950 p-5 space-y-4">
             <div className="flex items-center justify-between gap-2">
               <div>
                 <h3 className="font-display text-lg uppercase text-white">
@@ -2470,6 +2515,135 @@ export function AdminAgendaTab({
                       )}
                     </div>
                   </div>
+
+                  {/* Produtos vendidos no atendimento (opcional — baixa automática no estoque) */}
+                  {(() => {
+                    const availableProducts = products.filter((p) => p.stockQty > 0);
+                    const cartTotalCents = Object.entries(payProductCart).reduce(
+                      (sum, [pid, qty]) => {
+                        const prod = products.find((p) => p.id === pid);
+                        return sum + (prod ? prod.saleCents * qty : 0);
+                      },
+                      0
+                    );
+                    const alreadyLinked = payModalTarget.linkedProductSales ?? [];
+                    if (availableProducts.length === 0 && alreadyLinked.length === 0) {
+                      return null;
+                    }
+                    return (
+                      <div className="rounded-xl border border-zinc-800 bg-zinc-900/60 p-3 space-y-2">
+                        <div className="flex items-center justify-between gap-2">
+                          <label className="text-xs font-semibold text-zinc-200 flex items-center gap-1.5">
+                            <ShoppingBag className="w-3.5 h-3.5 text-orange-400" />
+                            Produtos vendidos (opcional)
+                          </label>
+                          {cartTotalCents > 0 && (
+                            <span className="text-[11px] font-bold text-orange-400">
+                              +{formatPriceBRL(cartTotalCents)}
+                            </span>
+                          )}
+                        </div>
+
+                        {alreadyLinked.length > 0 && (
+                          <div className="space-y-1 pb-1 border-b border-zinc-800/80">
+                            <p className="text-[10px] uppercase tracking-wider text-zinc-500 font-semibold">
+                              Já vinculados a este atendimento:
+                            </p>
+                            <div className="flex flex-wrap gap-1">
+                              {alreadyLinked.map((lp) => (
+                                <span
+                                  key={lp.saleId}
+                                  className="inline-flex items-center gap-1 rounded-md border border-zinc-800 bg-zinc-950 px-2 py-0.5 text-[10px] text-zinc-300"
+                                >
+                                  {lp.quantity}x {lp.productName} ({formatPriceBRL(lp.totalSaleCents)})
+                                </span>
+                              ))}
+                            </div>
+                          </div>
+                        )}
+
+                        {availableProducts.length > 0 && (
+                          <div className="space-y-1.5 max-h-36 overflow-y-auto pr-1">
+                            {availableProducts.map((p) => {
+                              const qty = payProductCart[p.id] ?? 0;
+                              return (
+                                <div
+                                  key={p.id}
+                                  className={`flex items-center justify-between gap-2 rounded-lg border px-2.5 py-1.5 text-xs ${
+                                    qty > 0
+                                      ? "border-orange-500/50 bg-orange-500/10"
+                                      : "border-zinc-800/80 bg-zinc-950/70"
+                                  }`}
+                                >
+                                  <div className="min-w-0">
+                                    <p className="font-semibold text-white truncate">
+                                      {p.name}
+                                    </p>
+                                    <p className="text-[10px] text-zinc-400">
+                                      {formatPriceBRL(p.saleCents)} • {p.stockQty} em estoque
+                                    </p>
+                                  </div>
+                                  <div className="flex items-center gap-1.5 shrink-0">
+                                    {qty > 0 && (
+                                      <button
+                                        type="button"
+                                        onClick={() =>
+                                          setPayProductCart((prev) => {
+                                            const next = { ...prev };
+                                            if (qty <= 1) delete next[p.id];
+                                            else next[p.id] = qty - 1;
+                                            return next;
+                                          })
+                                        }
+                                        className="w-6 h-6 rounded-md border border-zinc-700 bg-zinc-900 text-zinc-200 font-bold text-xs flex items-center justify-center hover:border-zinc-500 cursor-pointer"
+                                      >
+                                        -
+                                      </button>
+                                    )}
+                                    {qty > 0 && (
+                                      <span className="text-xs font-bold text-orange-400 w-4 text-center">
+                                        {qty}
+                                      </span>
+                                    )}
+                                    <button
+                                      type="button"
+                                      disabled={qty >= p.stockQty}
+                                      onClick={() =>
+                                        setPayProductCart((prev) => ({
+                                          ...prev,
+                                          [p.id]: Math.min(p.stockQty, (prev[p.id] ?? 0) + 1),
+                                        }))
+                                      }
+                                      className="w-6 h-6 rounded-md border border-zinc-700 bg-zinc-900 text-zinc-200 font-bold text-xs flex items-center justify-center hover:border-orange-500 disabled:opacity-40 cursor-pointer"
+                                    >
+                                      +
+                                    </button>
+                                  </div>
+                                </div>
+                              );
+                            })}
+                          </div>
+                        )}
+
+                        {cartTotalCents > 0 && (
+                          <div className="pt-1 border-t border-zinc-800/80 flex items-center justify-between text-xs">
+                            <span className="text-zinc-400">
+                              Total cliente (Serviço + Produtos):
+                            </span>
+                            <strong className="text-emerald-400">
+                              {formatPriceBRL(totalFinal + cartTotalCents)}
+                            </strong>
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })()}
+
+                  {payError && (
+                    <div className="rounded-xl border border-rose-500/40 bg-rose-500/10 px-3 py-2 text-xs text-rose-300">
+                      {payError}
+                    </div>
+                  )}
                 </div>
               );
             })()}
